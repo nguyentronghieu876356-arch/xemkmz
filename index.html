@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.10 CAD Mobile)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.9: vẽ CAD, đo VN-2000 1 số lẻ, tự khép kín diện tích, GPS, KMZ/CAD.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.14 Bắt điểm vuông góc KMZ)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.14: đo KMZ toàn màn hình nội bộ, bắt vuông góc, gần nhất, giao điểm, VN2000.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -139,6 +139,25 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #bar button{font-size:10px}
 #app.fs #crsQuick,#app.fs #trackStatus{display:none!important}
 #sheet:not([hidden]) ~ #trackStatus{top:calc(123px + env(safe-area-inset-top));bottom:auto!important}
+
+/* V5.14: các nút bắt điểm vẫn hiện trong chế độ đo KMZ gọn */
+#mSnapQuick{display:none}
+#app.measureFit #mSnapQuick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}
+#app.measureFit #mSnapQuick button{font:650 11.5px/1.2 system-ui,sans-serif;min-width:0;border:1px solid #ad8429;border-radius:9px;background:rgba(255,255,255,.33);color:#493600;padding:7px 2px;touch-action:manipulation;white-space:nowrap}
+#app.measureFit #mSnapQuick button.on{background:#0d6771;color:#fff;border-color:#0a5862;box-shadow:0 1px 3px #0003}
+#app.measureFit #mSnapQuick button:focus-visible{outline:2px solid #075f7c;outline-offset:1px}
+@media(max-width:360px){#app.measureFit #mSnapQuick button{font-size:10.5px}}
+
+/* V5.13: chế độ đo gọn toàn màn hình nội bộ cho KMZ/GIS */
+#app.measureFit #top,#app.measureFit #zoom,#app.measureFit #bar,#app.measureFit #sheet,#app.measureFit #empty,#app.measureFit #trackStatus{display:none!important}
+#app.measureFit #measureBar{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:none;padding:8px 10px 10px;border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.38)}
+#app.measureFit #measureBar .btns{display:grid;grid-template-columns:1.35fr .75fr .85fr;gap:6px;margin-top:7px}
+#app.measureFit #mText{font-weight:700;font-size:12.5px;line-height:1.35;margin-bottom:4px}
+#app.measureFit #coordBox{border-top:0;margin-top:0;padding-top:0;font:600 11.5px/1.35 ui-monospace,monospace;white-space:pre-line}
+#app.measureFit #snapRow,#app.measureFit #mClosureRow,#app.measureFit #mClear{display:none!important}
+#app.measureFit #measureBar .btns button{padding:8px 8px;font-size:13px}
+#app.measureFit #measureBar .btns button.main{font-size:15px}
+
 </style>
 
 <style>
@@ -171,6 +190,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <div id="mText">Di chuyển chữ thập để đo, bấm Đặt điểm.</div>
     <div id="coordBox">VN-2000: đang xác định…</div>
     <div id="snapRow"><label for="snapMode">Bắt điểm CAD</label><select id="snapMode"><option value="auto">Tự động: giao / đỉnh / gần nhất</option><option value="nearest">Gần nhất trên đường</option><option value="perp">Vuông góc từ điểm trước</option><option value="off">Tắt bắt điểm</option></select></div>
+    <div id="mSnapQuick" role="group" aria-label="Chế độ bắt điểm khi đo KMZ"><button type="button" data-mode="auto" class="on" aria-pressed="true">Tự động</button><button type="button" data-mode="nearest" aria-pressed="false">Gần nhất</button><button type="button" data-mode="perp" aria-pressed="false">⊥ Vuông góc</button><button type="button" data-mode="off" aria-pressed="false">Tắt</button></div>
     <div id="mClosureRow"><label for="mAutoClose"><input id="mAutoClose" type="checkbox" checked> Tự bắt điểm đầu để khép vùng</label><button id="mClose" type="button" disabled>✓ Khép vùng</button></div>
     <div class="btns"><button id="mAdd" class="main">＋ Đặt điểm</button><button id="mUndo">↩</button><button id="mClear">Xóa</button><button id="mDone">Xong</button></div>
   </div>
@@ -1269,8 +1289,18 @@ function measureSnap(force=false){
 function syncSnapMode(mode){
   if(!['auto','nearest','perp','off'].includes(mode))mode='auto';snapMode=mode;snapMemo.key='';
   $('snapMode').value=mode;$('drawSnap').value=mode;
+  document.querySelectorAll('#mSnapQuick button').forEach(btn=>{
+    const active=btn.dataset.mode===mode;
+    btn.classList.toggle('on',active);btn.setAttribute('aria-pressed',String(active));
+  });
   if(measuring)updateMeasure();if(drawingTool)updateDrawingBar();redraw();
 }
+$('mSnapQuick').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-mode]');
+  if(!btn)return;
+  syncSnapMode(btn.dataset.mode);
+  if(btn.dataset.mode==='perp')toast(mpts.length>=2?'⊥ Di chuyển chữ thập sát chân vuông góc trên đường KMZ':'⊥ Đặt điểm đầu trước, rồi kéo chữ thập đến đường KMZ',2800);
+});
 $('snapMode').onchange=e=>syncSnapMode(e.target.value);
 $('drawSnap').onchange=e=>syncSnapMode(e.target.value);
 /* Đo đạc: tự đóng vùng bằng điểm đầu (không nhân đôi đỉnh đầu/cuối). */
@@ -1874,23 +1904,31 @@ $('dExit').onclick=()=>setDrawTool(null);
 function updateMeasure(){
   if(!measuring)return;
   const I=measureInfo();
-  const snapText=I.snap?'Đã bắt: '+I.snap.type:'Điểm tự do (tâm chữ thập)';
-  let txt;
+  const snapText=I.snap?I.snap.type:'tự do';
+  let line1,line2;
   if(mClosed){
-    txt='✓ ĐÃ KHÉP KÍN: '+I.n+' đỉnh · chu vi '+fmtLen(I.per)+' · diện tích '+fmtArea(I.area);
+    line1='✓ Đã khép kín · '+I.n+' điểm';
+    line2='Chu vi '+fmtLen(I.per)+' · Diện tích '+fmtArea(I.area);
+  }else if(I.n){
+    line1='Đoạn '+fmtLen(I.seg)+' · Tổng '+fmtLen(I.tot);
+    line2=(I.n>=2?'Diện tích tạm '+fmtArea(I.area)+' · ':'')+'Chu vi '+fmtLen(I.per)+(I.closeReady?' · Chạm Đặt điểm để khép':'');
   }else{
-    txt=I.n?'Đang đo: '+I.n+' điểm · đoạn '+fmtLen(I.seg)+' · tổng '+fmtLen(I.tot):'Kéo bản đồ để đặt tâm chữ thập lên điểm cần đo';
-    if(I.n>=2)txt+=' · diện tích tạm '+fmtArea(I.area);
-    if(I.closeReady)txt+=' · ✓ BẤM ĐẶT ĐIỂM ĐỂ KHÉP VÙNG';
+    line1='Đo đạc';
+    line2='Đặt tâm chữ thập vào điểm cần đo';
   }
-  $('mText').textContent=txt;
-  const coord='X (Bắc): '+I.vn[0].toFixed(3)+' m    Y (Đông): '+I.vn[1].toFixed(3)+' m';
-  const meta='VN-2000 · '+crsLabel()+' · '+snapText;
+  if(snapMode==='perp'){
+    if(!I.n)line2='⊥ Đặt điểm đầu trước, sau đó bắt vào đường KMZ';
+    else if(I.snap&&I.snap.type==='vuông góc')line2+=' · ✓ ĐÃ BẮT VUÔNG GÓC';
+    else line2+=' · ⊥ Đưa chữ thập sát đường KMZ';
+  }
+  $('mText').innerHTML=line1+'<br>'+line2;
+  const coord='X: '+I.vn[0].toFixed(3)+' m    Y: '+I.vn[1].toFixed(3)+' m';
+  const meta='Bắt điểm: '+snapText+' · '+crsLabel();
   $('coordBox').textContent=coord+'\n'+meta;
   $('mClose').disabled=mClosed||I.n<3;
   $('mAdd').disabled=mClosed;
   $('mAdd').textContent=mClosed?'✓ Đã khép':I.closeReady?'✓ Khép vùng':'＋ Đặt điểm';
-  $('mDone').textContent=mClosed?'Thoát':I.n>=3?'Khép & Xong':'Xong';
+  $('mDone').textContent=mClosed?'Thoát':I.n>=3?'Xong':'Xong';
   $('measureBar').classList.toggle('closed',mClosed);
 }
 function closeMeasurePolygon(){
@@ -1904,6 +1942,10 @@ function addMeasurePoint(){
   const closeSnap=measureCloseCandidate();
   if(closeSnap){closeMeasurePolygon();return;}
   const snap=measureSnap(true);
+  if(snapMode==='perp'&&mpts.length>=2&&(!snap||snap.type!=='vuông góc')){
+    toast('Chưa bắt được chân vuông góc. Đưa dấu + đến gần đường hoặc cạnh KMZ rồi thử lại.',3700);
+    return;
+  }
   const lon=snap?snap.lon:LON(view.cx),lat=snap?snap.lat:LAT(view.cy);
   if(mpts.length>=2&&hav(mpts[mpts.length-2],mpts[mpts.length-1],lon,lat)<0.015){
     toast('Điểm mới quá gần điểm trước đó');return;
@@ -1913,9 +1955,10 @@ function addMeasurePoint(){
 function setMeasure(on){
   if(on&&drawingTool)setDrawTool(null);
   measuring=on;$('measureBar').hidden=!on;$('bMeasure').classList.toggle('on',on);
+  $('app').classList.toggle('measureFit',on);
   mpts=[];mClosed=false;snapMemo.key='';
   if(on){closeSheet();$('mAutoClose').checked=mAutoClose;updateMeasure();}
-  else $('measureBar').classList.remove('closed');
+  else {$('measureBar').classList.remove('closed');$('app').classList.remove('measureFit');}
   positionTrackStatus();redraw();
 }
 $('bMeasure').onclick=()=>setMeasure(!measuring);
