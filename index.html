@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
 <title>Google Earth AI - QLDA1 - Ban GT (V5.16 Đo KMZ siêu gọn + vuông góc)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.16: đo KMZ sát đáy, nút Xong, bắt vuông góc bằng ký hiệu góc vuông, ẩn thước tỷ lệ trong khi đo.">
+<meta name="description" content="Google Earth AI - QLDA1 V5.19: giữ toàn màn hình sau khi đo để thông báo của Chrome chỉ hiện một lần; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -231,6 +231,40 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
   #app.measureFit #measureBar #coordBox{font-size:10.4px!important}
   #app.measureFit #measureBar .btns{flex-basis:53%!important;width:53%!important}
 }
+/* V5.17: bấm Đo → toàn màn hình; thanh vàng sát đáy, cao ~1,5 cm, gọn 2 dòng:
+   dòng 1 tọa độ X/Y, dòng 2 khoảng cách; bên phải nút Đặt điểm và Xong cao bằng cả 2 dòng.
+   Không cộng env(safe-area-inset-bottom) vì Chrome Android báo khoảng này cả khi
+   thanh điều hướng không đè lên trang, làm thừa một dải vàng trống ở dưới. */
+#mDist{display:none}
+#app.measureFit #measureBar{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:1fr 1fr;
+  column-gap:5px!important;row-gap:0!important;align-items:stretch!important;
+  left:0!important;right:0!important;bottom:0!important;
+  height:88px!important;min-height:0!important;max-height:none!important;
+  padding:5px 6px!important;border-radius:12px 12px 0 0!important;overflow:visible!important;
+}
+#app.measureFit #measureBar #coordBox{
+  grid-column:1;grid-row:1;display:flex!important;align-items:center;min-width:0;
+  white-space:nowrap!important;overflow:hidden;padding:0 3px!important;margin:0!important;
+  font:800 var(--fs,17px)/1.15 system-ui,Roboto,sans-serif!important;font-variant-numeric:tabular-nums;letter-spacing:-.1px;color:#1f2a33!important;
+}
+#app.measureFit #measureBar #mDist{
+  grid-column:1;grid-row:2;display:block;align-self:center;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;color:#3d2c00;
+  font:650 var(--fs,16.5px)/1.2 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums;
+}
+#app.measureFit #measureBar #mDist b{font-weight:800;color:#1d1400}
+#app.measureFit #measureBar .btns{display:contents!important}
+#app.measureFit #measureBar .btns #mAdd{
+  grid-column:2;grid-row:1/3;display:block!important;height:auto!important;
+  width:clamp(78px,21.5vw,100px)!important;flex:none!important;white-space:normal;
+  font:800 clamp(13px,3.7vw,16px)/1.15 system-ui,sans-serif!important;padding:4px 4px!important;border-radius:10px!important;
+}
+#app.measureFit #measureBar .btns #mDone{
+  grid-column:3;grid-row:1/3;display:block!important;height:auto!important;
+  width:clamp(48px,13vw,60px)!important;flex:none!important;
+  font:800 clamp(13px,3.6vw,15.5px)/1.15 system-ui,sans-serif!important;padding:4px 3px!important;border-radius:10px!important;
+}
 
 </style>
 
@@ -263,6 +297,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
   <div id="measureBar" hidden>
     <div id="mText">Di chuyển chữ thập để đo, bấm Đặt điểm.</div>
     <div id="coordBox">VN-2000: đang xác định…</div>
+    <div id="mDist" aria-live="polite"></div>
     <div id="snapRow"><label for="snapMode">Bắt điểm CAD</label><select id="snapMode"><option value="auto">Tự động: giao / đỉnh / gần nhất</option><option value="nearest">Gần nhất trên đường</option><option value="perp">Vuông góc từ điểm trước</option><option value="off">Tắt bắt điểm</option></select></div>
     <div id="mSnapQuick" role="group" aria-label="Chế độ bắt điểm khi đo KMZ"><button type="button" data-mode="auto" class="on" aria-pressed="true">Tự động</button><button type="button" data-mode="nearest" aria-pressed="false">Gần nhất</button><button type="button" data-mode="perp" aria-pressed="false">⊥ Vuông góc</button><button type="button" data-mode="off" aria-pressed="false">Tắt</button></div>
     <div id="mClosureRow"><label for="mAutoClose"><input id="mAutoClose" type="checkbox" checked> Tự bắt điểm đầu để khép vùng</label><button id="mClose" type="button" disabled>✓ Khép vùng</button></div>
@@ -1338,7 +1373,7 @@ function measureSnap(force=false){
   };
   const collect=m=>{for(let i=2;i<m.length&&segs.length<450;i+=2){addSeg((m[i-2]-view.cx)*S+CX,(m[i-1]-view.cy)*S+CY,(m[i]-view.cx)*S+CX,(m[i+1]-view.cy)*S+CY);}};
   const reach=(radius+10)/S,wx=view.cx,wy=view.cy;
-  if(mode==='auto'||mode==='nearest')for(const {p} of L.pt){
+  if(mode==='auto'||mode==='nearest'||mode==='hybrid')for(const {p} of L.pt){
     const mx=p.m[0],my=p.m[1];if(Math.abs(mx-wx)>reach||Math.abs(my-wy)>reach)continue;
     const [x,y]=rotateXY((mx-wx)*S+CX,(my-wy)*S+CY),d=Math.hypot(x-CX,y-CY);
     if(d<=radius&&(!point||d<point.d))point={x,y,d,type:'điểm'};
@@ -1346,8 +1381,22 @@ function measureSnap(force=false){
   for(const {p} of L.ln){if(p.bb[2]<wx-reach||p.bb[0]>wx+reach||p.bb[3]<wy-reach||p.bb[1]>wy+reach)continue;collect(p.m);if(segs.length>=450)break;}
   if(segs.length<450)for(const {p} of L.pg){if(p.bb[2]<wx-reach||p.bb[0]>wx+reach||p.bb[3]<wy-reach||p.bb[1]>wy+reach)continue;for(const r of p.rings){collect(r.m);if(segs.length>=450)break;}if(segs.length>=450)break;}
   if(drawVisible)for(const sh of drawShapes){if(sh.pts.length<2)continue;const m=toM(sh.pts.flat());collect(m);if(sh.kind==='hatch'||sh.kind==='circle')addSeg((m[m.length-2]-wx)*S+CX,(m[m.length-1]-wy)*S+CY,(m[0]-wx)*S+CX,(m[1]-wy)*S+CY);if(segs.length>=450)break;}
-  /* Giao điểm hình học thực: chỉ xét các đoạn gần chữ thập, không bắt giao điểm của phần kéo dài. */
-  if(mode==='auto')for(let i=0;i<segs.length;i++){
+  /* V5.18: tâm vòng tròn (đường/vùng khép kín có các đỉnh cách đều tâm) và tâm block (placemark nhiều phần, nhỏ). */
+  let center=null;
+  if(mode==='auto'||mode==='hybrid'){
+    const addCenter=(mx,my,type)=>{ if(Math.abs(mx-wx)>reach||Math.abs(my-wy)>reach)return; const [x,y]=rotateXY((mx-wx)*S+CX,(my-wy)*S+CY),d=Math.hypot(x-CX,y-CY); if(d<=radius&&(!center||d<center.d))center={x,y,d,type}; };
+    const near=bb=>!(bb[2]<wx-reach||bb[0]>wx+reach||bb[3]<wy-reach||bb[1]>wy+reach);
+    const seenF=new Set();
+    const blockOf=f=>{ if(!f||seenF.has(f))return; seenF.add(f);
+      if(f.parts&&f.parts.length>=2&&f.bb&&Math.hypot(f.bb[2]-f.bb[0],f.bb[3]-f.bb[1])<=150) addCenter((f.bb[0]+f.bb[2])/2,(f.bb[1]+f.bb[3])/2,'tâm block'); };
+    for(const {f,p} of L.ln){ if(!near(p.bb))continue; if(p._cc===undefined)p._cc=circleOf(p.m,false); if(p._cc)addCenter(p._cc.x,p._cc.y,'tâm tròn'); blockOf(f); }
+    for(const {f,p} of L.pg){ if(!near(p.bb))continue; for(const r of p.rings){ if(r._cc===undefined)r._cc=circleOf(r.m,true); if(r._cc)addCenter(r._cc.x,r._cc.y,'tâm tròn'); } blockOf(f); }
+    for(const {f,p} of L.pt){ if(near(p.bb)) blockOf(f); }
+    if(drawVisible)for(const sh of drawShapes){ if(sh.kind!=='circle'||sh.pts.length<8)continue; const m=toM(sh.pts.flat()), c=circleOf(m,true); if(c)addCenter(c.x,c.y,'tâm tròn'); }
+  }
+  /* Giao điểm hình học thực: chỉ xét các đoạn gần chữ thập, không bắt giao điểm của phần kéo dài.
+     Hai đoạn chỉ chạm nhau ở đầu mút (đỉnh chung) thì ghi là "đỉnh", cắt nhau thật thì ghi là "giao". */
+  if(mode==='auto'||mode==='hybrid')for(let i=0;i<segs.length;i++){
     const [ax,ay,bx,by]=segs[i],rx=bx-ax,ry=by-ay;
     for(let j=i+1;j<segs.length;j++){
       const [cx,cy,dx,dy]=segs[j],sx=dx-cx,sy=dy-cy,den=rx*sy-ry*sx;
@@ -1355,17 +1404,36 @@ function measureSnap(force=false){
       const qx=cx-ax,qy=cy-ay,t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den;
       if(t<-1e-8||t>1+1e-8||u<-1e-8||u>1+1e-8)continue;
       const x=ax+t*rx,y=ay+t*ry,d=Math.hypot(x-CX,y-CY);
-      if(d<=radius&&(!inter||d<inter.d))inter={x,y,d,type:'giao'};
+      const endT=t<0.002||t>0.998, endU=u<0.002||u>0.998;
+      if(d<=radius&&(!inter||d<inter.d))inter={x,y,d,type:endT&&endU?'đỉnh':'giao'};
     }
   }
   let item=null;
-  if(mode==='hybrid')item=perp||nearest||null;
+  if(mode==='hybrid'){
+    /* Ưu tiên điểm đặc biệt (giao, tâm, điểm, đỉnh) trong 24 px; sau đó vuông góc; cuối cùng gần nhất trên đường. */
+    const bonus={'tâm tròn':6,'tâm block':6,'giao':5,'điểm':3,'đỉnh':2};
+    let best=null;
+    for(const c of [inter,center,point,vertex]) if(c&&c.d<=24&&(!best||c.d-(bonus[c.type]||0)<best.d-(bonus[best.type]||0))) best=c;
+    item=best||perp||nearest||null;
+  }
   else if(mode==='perp')item=perp||null;
   else if(mode==='nearest')item=nearest||point||vertex;
-  else item=inter||(point&&vertex?(point.d<vertex.d?point:vertex):(point||vertex))||nearest;
+  else item=inter||center||(point&&vertex?(point.d<vertex.d?point:vertex):(point||vertex))||nearest;
   const [ux,uy]=item?unrotate(item.x,item.y):[CX,CY];
   const result=item?{...item,lon:LON(wx+(ux-CX)/S),lat:LAT(wy+(uy-CY)/S)}:null;
   snapMemo={t:performance.now(),key,result};return result;
+}
+/* Nhận dạng vòng tròn: đường khép kín ≥ 10 đỉnh, mọi đỉnh cách tâm khung bao gần bằng nhau (lệch ≤ 4%). */
+function circleOf(m,closed){
+  let n=m.length/2; if(n<10) return null;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(let i=0;i<m.length;i+=2){ const x=m[i],y=m[i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  const diag=Math.hypot(x1-x0,y1-y0); if(!(diag>0)) return null;
+  if(!closed&&Math.hypot(m[0]-m[m.length-2],m[1]-m[m.length-1])>diag*0.02) return null;
+  const w=x1-x0,h=y1-y0; if(Math.min(w,h)/Math.max(w,h)<0.9) return null;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2; let rmin=Infinity,rmax=0,rs=0;
+  for(let i=0;i<m.length;i+=2){ const r=Math.hypot(m[i]-cx,m[i+1]-cy); rs+=r; if(r<rmin)rmin=r; if(r>rmax)rmax=r; }
+  const rm=rs/n; return rm>0&&(rmax-rmin)/rm<=0.04?{x:cx,y:cy,r:rm}:null;
 }
 function syncSnapMode(mode){
   if(!['auto','nearest','perp','off'].includes(mode))mode='auto';snapMode=mode;snapMemo.key='';
@@ -1407,47 +1475,95 @@ function measureInfo(){
 }
 function drawMeasure(){
   if(!measuring)return;
-  const I=measureInfo(), m=toM(I.pts);
+  const I=measureInfo(), m=toM(I.pts), np=m.length/2, done=mClosed, closing=I.closeReady, green=done||closing;
+  const COL=green?'#00b36b':'#ff6d00';
+  const P=[]; for(let i=0;i<m.length;i+=2) P.push(pxOf(m[i],m[i+1]));
   ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
-  if(I.pts.length>=6){ctx.beginPath();trace(m,true);ctx.fillStyle=mClosed?'rgba(23,181,100,.23)':'rgba(255,109,0,.20)';ctx.fill();}
+  /* vùng tô (gồm cả chữ thập) giống hình đo cũ */
+  if(np>=3){ctx.beginPath();trace(m,true);ctx.fillStyle=green?'rgba(0,200,120,.28)':'rgba(255,109,0,.30)';ctx.fill();}
+  /* cạnh khép tạm (nét đứt) từ chữ thập về điểm đầu */
+  if(np>=3&&!done&&!closing){const a=P[np-1],b=P[0];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.setLineDash([8,7]);ctx.lineWidth=2.2;ctx.strokeStyle='rgba(255,150,60,.95)';ctx.stroke();ctx.setLineDash([]);}
   if(I.n>=1){
-    ctx.beginPath();trace(m,mClosed);ctx.lineWidth=3;ctx.strokeStyle=mClosed?'#00a668':'#ff6d00';ctx.stroke();
-    const count=mClosed?m.length:m.length-2;
-    for(let i=0;i<count;i+=2){
-      const [x,y]=pxOf(m[i],m[i+1]);ctx.beginPath();ctx.arc(x,y,6,0,2*PI);
-      ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=mClosed?'#009b63':'#ff6d00';ctx.stroke();
-    }
-    if(I.n>=3){
-      const [sx,sy]=pxOf(MX(mpts[0]),MY(mpts[1]));
-      ctx.beginPath();ctx.arc(sx,sy,I.closeReady?13:9,0,2*PI);ctx.lineWidth=I.closeReady?4:2.5;
-      ctx.strokeStyle=I.closeReady?'#00ffff':'#00b76b';ctx.stroke();
-      if(I.closeReady){ctx.beginPath();ctx.arc(sx,sy,4,0,2*PI);ctx.fillStyle='#00ffff';ctx.fill();}
-    }
+    ctx.beginPath();trace(m,done);ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.32)';ctx.stroke();
+    ctx.lineWidth=3.6;ctx.strokeStyle=COL;ctx.stroke();
+    const count=done?np:np-1;
+    for(let i=0;i<count;i++){const [x,y]=P[i];ctx.beginPath();ctx.arc(x,y,6.5,0,2*PI);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=COL;ctx.stroke();}
   }
-  /* V5.16: Khi bắt được chân vuông góc, chỉ vẽ biểu tượng GÓC VUÔNG tại chân,
-     không chồng dấu chữ thập dạng dấu X hoặc dấu + lên trên. */
+  /* góc vuông tại chân vuông góc (vẽ theo hướng đoạn thẳng, trong hệ đã xoay) */
   const [tx,ty]=pxOf(MX(I.c[0]),MY(I.c[1]));
   if(I.snap&&I.snap.type==='vuông góc'){
     const ang=I.snap.segAngle||0,side=I.snap.segSide||1;
     ctx.save();ctx.translate(tx,ty);ctx.rotate(ang);
-    ctx.beginPath();ctx.arc(0,0,3.5,0,2*PI);ctx.fillStyle='#103036';ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(0,side*15);ctx.lineTo(15,side*15);ctx.lineTo(15,0);
-    ctx.lineJoin='miter';ctx.lineCap='square';
-    ctx.lineWidth=7;ctx.strokeStyle='#10272b';ctx.stroke();
-    ctx.lineWidth=3.8;ctx.strokeStyle='#00ffee';ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,side*15);ctx.lineTo(15,side*15);ctx.lineTo(15,0);
+    ctx.lineJoin='miter';ctx.lineCap='square';ctx.lineWidth=7;ctx.strokeStyle='#10272b';ctx.stroke();ctx.lineWidth=3.8;ctx.strokeStyle='#00ffee';ctx.stroke();
     ctx.restore();
-  }else{
-    ctx.beginPath();ctx.moveTo(tx-9,ty);ctx.lineTo(tx+9,ty);ctx.moveTo(tx,ty-9);ctx.lineTo(tx,ty+9);
-    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3;
-    ctx.strokeStyle=I.closeReady?'#00e6cc':I.snap?'#00e5ff':'#f57c00';ctx.stroke();
-    if(I.snap&&I.snap.type==='gần nhất'){
-      ctx.beginPath();ctx.arc(tx+15,ty-15,5,0,2*PI);
-      ctx.lineWidth=4;ctx.strokeStyle='#142a30';ctx.stroke();
-      ctx.lineWidth=2;ctx.strokeStyle='#30e5ff';ctx.stroke();
-    }
   }
   ctx.restore();
+  /* Phần còn lại vẽ theo màn hình (chữ luôn đứng thẳng dù bản đồ đang xoay) */
+  const SP=P.map(([x,y])=>rotateXY(x,y)), [sx,sy]=rotateXY(tx,ty);
+  ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.lineJoin='round';ctx.lineCap='round';
+  /* chiều dài từng cạnh, ghi dọc theo cạnh */
+  const segs=[]; for(let i=0;i<np-1;i++) segs.push([i,i+1]); if(done&&np>=3) segs.push([np-1,0]);
+  ctx.font='700 '+mLabelPx+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  segs.forEach(([i,j],k)=>{
+    const [x1,y1]=SP[i],[x2,y2]=SP[j], L2=Math.hypot(x2-x1,y2-y1);
+    const len=hav(I.pts[2*i],I.pts[2*i+1],I.pts[2*j],I.pts[2*j+1]), t=fmtLen(len);
+    if(ctx.measureText(t).width+14>L2) return;
+    let a=Math.atan2(y2-y1,x2-x1); if(a>PI/2)a-=PI; if(a<-PI/2)a+=PI;
+    const live=!done&&!closing&&j===np-1&&I.n>=1;
+    ctx.save();ctx.translate((x1+x2)/2,(y1+y2)/2);ctx.rotate(a);
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(t,0,-5);
+    ctx.fillStyle=live?'#ffe14d':'#fff';ctx.fillText(t,0,-5);ctx.restore();
+  });
+  /* diện tích ở trọng tâm hình */
+  if(np>=3&&I.area>0){
+    let A=0,gx=0,gy=0; for(let i=0;i<np;i++){const [x1,y1]=SP[i],[x2,y2]=SP[(i+1)%np],c=x1*y2-x2*y1;A+=c;gx+=(x1+x2)*c;gy+=(y1+y2)*c;}
+    if(Math.abs(A)>1e-6){gx/=3*A;gy/=3*A;}else{gx=SP[0][0];gy=SP[0][1];}
+    const l1='S = '+fmtArea(I.area).split('  (')[0], l2=I.area>=1000?(I.area/10000).toLocaleString('vi-VN',{maximumFractionDigits:4})+' ha':'';
+    ctx.font='800 '+(mLabelPx+2)+'px system-ui,sans-serif';
+    const w=Math.max(ctx.measureText(l1).width,l2?ctx.measureText(l2).width:0)+18, h=l2?(mLabelPx+2)*2.25+8:(mLabelPx+2)*1.25+10;
+    ctx.fillStyle=green?'rgba(0,120,75,.88)':'rgba(190,75,0,.88)';ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(gx-w/2,gy-h/2,w,h,9);else ctx.rect(gx-w/2,gy-h/2,w,h);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textBaseline='middle';
+    if(l2){ctx.fillText(l1,gx,gy-(mLabelPx+2)*0.6);ctx.font='700 '+mLabelPx+'px system-ui,sans-serif';ctx.fillText(l2,gx,gy+(mLabelPx+2)*0.62);}
+    else ctx.fillText(l1,gx,gy);
+  }
+  /* chế độ khép vùng: vòng xanh lớn ở điểm đầu và nhãn báo */
+  if(I.n>=3&&!done){
+    const [ox,oy]=SP[0];
+    ctx.beginPath();ctx.arc(ox,oy,closing?17:10,0,2*PI);ctx.lineWidth=closing?7:5;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();
+    ctx.lineWidth=closing?4:2.6;ctx.strokeStyle=closing?'#00ffc8':'#00b76b';ctx.stroke();
+    if(closing){ctx.beginPath();ctx.arc(ox,oy,4.5,0,2*PI);ctx.fillStyle='#00ffc8';ctx.fill();
+      snapBadge(ox,oy-30,'⟲ KHÉP VÙNG · bấm Đặt điểm','#00e0b0',true);}
+  }
+  /* ký hiệu bắt điểm tại điểm bắt được */
+  if(I.snap&&!closing){ const t=I.snap.type; if(t!=='vuông góc') snapMark(sx,sy,t); snapBadge(sx+16,sy-16,SNAP_NAME[t]||t,'#30e5ff',false); }
+  /* chữ thập ở tâm màn hình, giống hình đo cũ */
+  const cx=W/2,cy=H/2;
+  ctx.beginPath();ctx.moveTo(cx-13,cy);ctx.lineTo(cx+13,cy);ctx.moveTo(cx,cy-13);ctx.lineTo(cx,cy+13);
+  ctx.lineCap='butt';ctx.lineWidth=4.2;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=green?'#00a86b':'#ff6d00';ctx.stroke();
+  ctx.restore();
+}
+const SNAP_NAME={'giao':'Giao','đỉnh':'Đỉnh','tâm tròn':'Tâm tròn','tâm block':'Tâm block','điểm':'Điểm','vuông góc':'Vuông góc','gần nhất':'Gần nhất'};
+let mLabelPx=14;
+/* Ký hiệu bắt điểm kiểu CAD: giao ✕, đỉnh □, tâm tròn ⊕, tâm block ◇, điểm ◎, gần nhất ⧗ */
+function snapMark(x,y,t){
+  const s=8; ctx.save();ctx.translate(x,y);ctx.beginPath();
+  if(t==='giao'){ctx.moveTo(-s,-s);ctx.lineTo(s,s);ctx.moveTo(-s,s);ctx.lineTo(s,-s);}
+  else if(t==='đỉnh'){ctx.rect(-s,-s,2*s,2*s);}
+  else if(t==='tâm tròn'){ctx.arc(0,0,s+1,0,2*PI);ctx.moveTo(-s+3,0);ctx.lineTo(s-3,0);ctx.moveTo(0,-s+3);ctx.lineTo(0,s-3);}
+  else if(t==='tâm block'){ctx.moveTo(0,-s-2);ctx.lineTo(s+2,0);ctx.lineTo(0,s+2);ctx.lineTo(-s-2,0);ctx.closePath();ctx.moveTo(2.5,0);ctx.arc(0,0,2.5,0,2*PI);}
+  else if(t==='điểm'){ctx.arc(0,0,s,0,2*PI);ctx.moveTo(3,0);ctx.arc(0,0,3,0,2*PI);}
+  else {ctx.moveTo(-s,-s);ctx.lineTo(s,-s);ctx.lineTo(-s,s);ctx.lineTo(s,s);ctx.closePath();}
+  ctx.lineJoin='miter';ctx.lineWidth=5.5;ctx.strokeStyle='#0c2328';ctx.stroke();ctx.lineWidth=2.6;ctx.strokeStyle='#30e5ff';ctx.stroke();
+  ctx.restore();
+}
+function snapBadge(x,y,text,color,center){
+  ctx.save();ctx.font='700 '+Math.max(12,mLabelPx-1)+'px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';
+  const w=ctx.measureText(text).width+14,h=Math.max(12,mLabelPx-1)+10;
+  let x0=center?x-w/2:x; x0=Math.max(4,Math.min(W-w-4,x0)); const y0=Math.max(4,y-h/2);
+  ctx.fillStyle='rgba(12,30,36,.88)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,h/2);else ctx.rect(x0,y0,w,h);ctx.fill();
+  ctx.fillStyle=color;ctx.fillText(text,x0+7,y0+h/2);ctx.restore();
 }
 function drawPin(){
   if(!pin) return;
@@ -2020,7 +2136,16 @@ function updateMeasure(){
   const I=measureInfo();
   const snapText=I.snap?I.snap.type:'tự do';
   // Bảng chính chỉ có 2 dòng tọa độ và nút đặt điểm. Các thống kê nằm trong bảng phụ.
-  $('coordBox').textContent='X '+I.vn[0].toFixed(3)+'\nY '+I.vn[1].toFixed(3);
+  $('coordBox').innerHTML='X '+I.vn[0].toFixed(3)+'<span style="margin-left:.6em">Y '+I.vn[1].toFixed(3)+'</span>';
+  if(I.closeReady&&!mCloseWas){ try{ navigator.vibrate&&navigator.vibrate(35); }catch(e){} }
+  mCloseWas=I.closeReady;
+  const dist=$('mDist');
+  if(mClosed) dist.innerHTML='Chu vi <b>'+fmtLen(I.per)+'</b> · S <b>'+fmtArea(I.area).split('  (')[0]+'</b>';
+  else if(I.closeReady) dist.innerHTML='Tổng <b>'+fmtLen(I.tot)+'</b> · bấm để khép vùng';
+  else if(I.n>=2) dist.innerHTML='Đoạn <b>'+fmtLen(I.seg)+'</b> · Tổng <b>'+fmtLen(I.tot)+'</b>';
+  else if(I.n===1) dist.innerHTML='Đoạn <b>'+fmtLen(I.seg)+'</b>';
+  else dist.textContent='Chưa đặt điểm';
+  fitLine($('coordBox'),17,11); fitLine(dist,16.5,11);
   $('coordBox').setAttribute('aria-label','Tọa độ X '+I.vn[0].toFixed(3)+', Y '+I.vn[1].toFixed(3)+'. Chạm để mở công cụ đo bổ sung');
   let stat;
   if(mClosed){
@@ -2056,7 +2181,27 @@ function addMeasurePoint(){
   }
   mpts.push(lon,lat);snapMemo.key='';updateMeasure();redraw();
 }
-let originalMeasureTitle=null;
+let originalMeasureTitle=null, measureFS=false, mCloseWas=false;
+/* Chữ trên thanh đo: dùng cỡ lớn nhất còn vừa một dòng (chỉ tính lại khi độ dài chữ hoặc bề ngang đổi). */
+function fitLine(el,max,min){
+  const key=el.textContent.length+'|'+el.clientWidth;
+  let f=parseFloat(el.style.getPropertyValue('--fs'))||max;
+  if(el._fit!==key){ el._fit=key; f=max; el.style.setProperty('--fs',f+'px'); }
+  while(f>min&&el.scrollWidth>el.clientWidth+0.5){ f-=0.5; el.style.setProperty('--fs',f+'px'); }
+}
+/* Bấm Đo: xin toàn màn hình thật (ẩn thanh địa chỉ, thanh trạng thái, thanh điều hướng), chỉ khi chưa ở toàn màn hình. */
+function enterMeasureFS(){
+  if(fs||document.fullscreenElement) return;
+  const de=document.documentElement, r=de.requestFullscreen||de.webkitRequestFullscreen;
+  if(!r) return;
+  try{ const p=r.call(de,{navigationUI:'hide'}); measureFS=true; if(p&&p.catch) p.catch(()=>{ measureFS=false; }); }catch(e){ measureFS=false; }
+  setTimeout(resize,80); setTimeout(resize,450);
+}
+/* V5.19: bấm Xong vẫn giữ toàn màn hình. Chrome tự hiện thông báo "kéo từ trên xuống để thoát"
+   mỗi lần trang vào toàn màn hình và trang web không tắt được thông báo này, nên chỉ vào một lần
+   cho mỗi lần mở phần mềm. Thoát: kéo từ trên xuống rồi bấm Quay lại. */
+function exitMeasureFS(){ setTimeout(resize,80); }
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) measureFS=false; setTimeout(()=>{ resize(); if(typeof positionTrackStatus==='function') positionTrackStatus(); },60); });
 function setMeasure(on){
   if(on&&drawingTool)setDrawTool(null);
   measuring=on;$('measureBar').hidden=!on;$('bMeasure').classList.toggle('on',on);
@@ -2066,10 +2211,12 @@ function setMeasure(on){
     closeSheet();$('mAutoClose').checked=mAutoClose;$('measureAux').hidden=true;
     if(originalMeasureTitle===null)originalMeasureTitle=document.title;
     document.title=' '; // Tránh hiện tên ứng dụng ở header, tùy khả năng trình duyệt.
+    enterMeasureFS();
     updateMeasure();
   } else {
     $('measureAux').hidden=true;$('measureBar').classList.remove('closed');$('app').classList.remove('measureFit');
     if(originalMeasureTitle!==null){document.title=originalMeasureTitle;originalMeasureTitle=null;}
+    exitMeasureFS();
   }
   positionTrackStatus();redraw();
 }
