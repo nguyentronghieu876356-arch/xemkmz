@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.14 Bắt điểm vuông góc KMZ)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.14: đo KMZ toàn màn hình nội bộ, bắt vuông góc, gần nhất, giao điểm, VN2000.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.15 Đo KMZ siêu gọn)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.15: đo KMZ siêu gọn, tự bắt chân vuông góc và gần nhất, VN2000.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -158,6 +158,47 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #app.measureFit #measureBar .btns button{padding:8px 8px;font-size:13px}
 #app.measureFit #measureBar .btns button.main{font-size:15px}
 
+
+/* V5.15: thanh đo gọn sát đáy, giữ đúng hai phần: tọa độ và Đặt điểm. */
+#app.measureFit #measureBar{
+  display:flex!important;flex-direction:row;align-items:stretch;gap:7px;
+  left:6px;right:6px;bottom:calc(3px + env(safe-area-inset-bottom));
+  min-height:56px;max-height:68px;padding:6px 7px;
+  border-radius:11px;background:rgba(250,190,43,.96);overflow:visible;
+}
+#app.measureFit #measureBar #mText,#app.measureFit #measureBar #snapRow,
+#app.measureFit #measureBar #mSnapQuick,#app.measureFit #measureBar #mClosureRow{
+  display:none!important;
+}
+#app.measureFit #measureBar #coordBox{
+  display:flex;flex:1 1 auto;align-items:center;justify-content:flex-start;
+  font:700 clamp(11px,2.9vw,14px)/1.36 ui-monospace,Consolas,monospace;
+  min-width:0;white-space:pre-line;overflow:hidden;text-overflow:clip;
+  padding:1px 6px;margin:0;border:0;color:#27323d;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+#app.measureFit #measureBar .btns{display:flex;flex:0 0 auto;width:min(38%,148px);margin:0;gap:0;}
+#app.measureFit #measureBar .btns #mAdd{
+  display:block!important;width:100%;height:100%;padding:7px 6px;white-space:normal;
+  font:750 14.5px/1.2 system-ui,sans-serif;border-radius:9px;
+  background:white;color:#965100;
+}
+#app.measureFit #measureBar .btns #mUndo,#app.measureFit #measureBar .btns #mClear,
+#app.measureFit #measureBar .btns #mDone{display:none!important;}
+#measureAux[hidden]{display:none!important;}
+#app.measureFit #measureAux{
+  position:absolute;left:0;right:0;bottom:calc(100% + 7px);
+  background:rgba(251,205,99,.98);border:1px solid #b88a2a;
+  border-radius:12px;padding:9px 10px;color:#27323d;
+  box-shadow:0 5px 22px #0006;z-index:8;
+}
+#measureAux .auxHeading{font-size:12px;font-weight:750;margin-bottom:5px}
+#measureAux .auxActions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+#measureAux .auxActions button{border:1px solid #caa143;border-radius:8px;background:#fff4ca;color:#27323d;padding:8px 2px;font:650 12px/1.25 system-ui,sans-serif}
+#measureAux .auxActions button:last-child{background:#144f5b;color:#fff}
+#measureAux #mText{display:block!important;font-size:12px;line-height:1.5;white-space:normal;margin:0}
+#app.measureFit #toast{display:none!important}
+@media (max-width:350px){#app.measureFit #measureBar .btns{width:108px}#app.measureFit #measureBar #coordBox{font-size:10.7px}}
 </style>
 
 <style>
@@ -193,6 +234,11 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <div id="mSnapQuick" role="group" aria-label="Chế độ bắt điểm khi đo KMZ"><button type="button" data-mode="auto" class="on" aria-pressed="true">Tự động</button><button type="button" data-mode="nearest" aria-pressed="false">Gần nhất</button><button type="button" data-mode="perp" aria-pressed="false">⊥ Vuông góc</button><button type="button" data-mode="off" aria-pressed="false">Tắt</button></div>
     <div id="mClosureRow"><label for="mAutoClose"><input id="mAutoClose" type="checkbox" checked> Tự bắt điểm đầu để khép vùng</label><button id="mClose" type="button" disabled>✓ Khép vùng</button></div>
     <div class="btns"><button id="mAdd" class="main">＋ Đặt điểm</button><button id="mUndo">↩</button><button id="mClear">Xóa</button><button id="mDone">Xong</button></div>
+    <div id="measureAux" hidden aria-label="Tùy chọn đo nâng cao">
+      <div class="auxHeading">ĐO ĐẠC · Tự động ⊥ vuông góc / gần nhất</div>
+      <div id="measureAuxStats">Chưa có điểm đo</div>
+      <div class="auxActions"><button type="button" id="mAuxUndo">↩ Hoàn tác</button><button type="button" id="mAuxClose">Khép vùng</button><button type="button" id="mAuxReset">Xóa</button><button type="button" id="mAuxExit">✓ Kết thúc</button></div>
+    </div>
   </div>
   <div id="drawBar" hidden>
     <div id="dText">Chữ thập tại tâm là điểm vẽ tiếp theo</div>
@@ -1230,12 +1276,13 @@ let snapMemo={t:0,key:'',result:null};
 let snapMode='auto';
 function measureSnap(force=false){
   const active=measuring||!!drawingTool;
-  if(!active||snapMode==='off') return null;
+  const mode=measuring?'hybrid':snapMode;
+  if(!active||mode==='off') return null;
   const anchor=drawingTool?drawPts.at(-1):(mpts.length>=2?[mpts.at(-2),mpts.at(-1)]:null);
   const anchorKey=anchor?anchor.map(v=>v.toFixed(8)).join(','):'';
-  const key=[view.cx,view.cy,view.z,view.rot,L.ln.length,L.pg.length,L.pt.length,drawShapes.length,drawPts.length,snapMode,anchorKey].join('/');
+  const key=[view.cx,view.cy,view.z,view.rot,L.ln.length,L.pg.length,L.pt.length,drawShapes.length,drawPts.length,mode,anchorKey].join('/');
   if(!force&&snapMemo.key===key) return snapMemo.result;
-  const radius=snapMode==='perp'?32:22, S=SC(), segs=[];
+  const radius=(mode==='perp'||mode==='hybrid')?32:22, S=SC(), segs=[];
   const CX=W/2,CY=H/2; let inter=null,vertex=null,point=null,nearest=null,perp=null;
   const addVertex=(x,y,type)=>{const d=Math.hypot(x-CX,y-CY);if(d<=radius&&(!vertex||d<vertex.d)) vertex={x,y,type,d};};
   const addSeg=(ax,ay,bx,by)=>{
@@ -1258,7 +1305,7 @@ function measureSnap(force=false){
   };
   const collect=m=>{for(let i=2;i<m.length&&segs.length<450;i+=2){addSeg((m[i-2]-view.cx)*S+CX,(m[i-1]-view.cy)*S+CY,(m[i]-view.cx)*S+CX,(m[i+1]-view.cy)*S+CY);}};
   const reach=(radius+10)/S,wx=view.cx,wy=view.cy;
-  if(snapMode!=='perp')for(const {p} of L.pt){
+  if(mode==='auto'||mode==='nearest')for(const {p} of L.pt){
     const mx=p.m[0],my=p.m[1];if(Math.abs(mx-wx)>reach||Math.abs(my-wy)>reach)continue;
     const [x,y]=rotateXY((mx-wx)*S+CX,(my-wy)*S+CY),d=Math.hypot(x-CX,y-CY);
     if(d<=radius&&(!point||d<point.d))point={x,y,d,type:'điểm'};
@@ -1267,7 +1314,7 @@ function measureSnap(force=false){
   if(segs.length<450)for(const {p} of L.pg){if(p.bb[2]<wx-reach||p.bb[0]>wx+reach||p.bb[3]<wy-reach||p.bb[1]>wy+reach)continue;for(const r of p.rings){collect(r.m);if(segs.length>=450)break;}if(segs.length>=450)break;}
   if(drawVisible)for(const sh of drawShapes){if(sh.pts.length<2)continue;const m=toM(sh.pts.flat());collect(m);if(sh.kind==='hatch'||sh.kind==='circle')addSeg((m[m.length-2]-wx)*S+CX,(m[m.length-1]-wy)*S+CY,(m[0]-wx)*S+CX,(m[1]-wy)*S+CY);if(segs.length>=450)break;}
   /* Giao điểm hình học thực: chỉ xét các đoạn gần chữ thập, không bắt giao điểm của phần kéo dài. */
-  if(snapMode==='auto')for(let i=0;i<segs.length;i++){
+  if(mode==='auto')for(let i=0;i<segs.length;i++){
     const [ax,ay,bx,by]=segs[i],rx=bx-ax,ry=by-ay;
     for(let j=i+1;j<segs.length;j++){
       const [cx,cy,dx,dy]=segs[j],sx=dx-cx,sy=dy-cy,den=rx*sy-ry*sx;
@@ -1279,8 +1326,9 @@ function measureSnap(force=false){
     }
   }
   let item=null;
-  if(snapMode==='perp')item=perp||null;
-  else if(snapMode==='nearest')item=nearest||point||vertex;
+  if(mode==='hybrid')item=perp||nearest||null;
+  else if(mode==='perp')item=perp||null;
+  else if(mode==='nearest')item=nearest||point||vertex;
   else item=inter||(point&&vertex?(point.d<vertex.d?point:vertex):(point||vertex))||nearest;
   const [ux,uy]=item?unrotate(item.x,item.y):[CX,CY];
   const result=item?{...item,lon:LON(wx+(ux-CX)/S),lat:LAT(wy+(uy-CY)/S)}:null;
@@ -1347,6 +1395,17 @@ function drawMeasure(){
   const [tx,ty]=pxOf(MX(I.c[0]),MY(I.c[1]));
   ctx.beginPath();ctx.moveTo(tx-9,ty);ctx.lineTo(tx+9,ty);ctx.moveTo(tx,ty-9);ctx.lineTo(tx,ty+9);
   ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3;ctx.strokeStyle=I.closeReady?'#00e6cc':I.snap?'#00e5ff':'#f57c00';ctx.stroke();
+  if(I.snap&&I.snap.type==='vuông góc'){
+    /* CAD perpendicular glyph, at true projected foot */
+    ctx.save();ctx.translate(tx+13,ty-19);ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(0,13);ctx.lineTo(13,13);
+    ctx.lineWidth=5;ctx.strokeStyle='#10272b';ctx.stroke();
+    ctx.lineWidth=2.5;ctx.strokeStyle='#41ffdf';ctx.stroke();ctx.restore();
+  }else if(I.snap&&I.snap.type==='gần nhất'){
+    ctx.beginPath();ctx.arc(tx+15,ty-15,5,0,2*PI);
+    ctx.lineWidth=4;ctx.strokeStyle='#142a30';ctx.stroke();
+    ctx.lineWidth=2;ctx.strokeStyle='#30e5ff';ctx.stroke();
+  }
   ctx.restore();
 }
 function drawPin(){
@@ -1905,32 +1964,26 @@ function updateMeasure(){
   if(!measuring)return;
   const I=measureInfo();
   const snapText=I.snap?I.snap.type:'tự do';
-  let line1,line2;
+  // Bảng chính chỉ có 2 dòng tọa độ và nút đặt điểm. Các thống kê nằm trong bảng phụ.
+  $('coordBox').textContent='X '+I.vn[0].toFixed(3)+'\nY '+I.vn[1].toFixed(3);
+  $('coordBox').setAttribute('aria-label','Tọa độ X '+I.vn[0].toFixed(3)+', Y '+I.vn[1].toFixed(3)+'. Chạm để mở công cụ đo bổ sung');
+  let stat;
   if(mClosed){
-    line1='✓ Đã khép kín · '+I.n+' điểm';
-    line2='Chu vi '+fmtLen(I.per)+' · Diện tích '+fmtArea(I.area);
+    stat='✓ Đã khép kín '+I.n+' đỉnh · Chu vi '+fmtLen(I.per)+' · Diện tích '+fmtArea(I.area);
   }else if(I.n){
-    line1='Đoạn '+fmtLen(I.seg)+' · Tổng '+fmtLen(I.tot);
-    line2=(I.n>=2?'Diện tích tạm '+fmtArea(I.area)+' · ':'')+'Chu vi '+fmtLen(I.per)+(I.closeReady?' · Chạm Đặt điểm để khép':'');
-  }else{
-    line1='Đo đạc';
-    line2='Đặt tâm chữ thập vào điểm cần đo';
-  }
-  if(snapMode==='perp'){
-    if(!I.n)line2='⊥ Đặt điểm đầu trước, sau đó bắt vào đường KMZ';
-    else if(I.snap&&I.snap.type==='vuông góc')line2+=' · ✓ ĐÃ BẮT VUÔNG GÓC';
-    else line2+=' · ⊥ Đưa chữ thập sát đường KMZ';
-  }
-  $('mText').innerHTML=line1+'<br>'+line2;
-  const coord='X: '+I.vn[0].toFixed(3)+' m    Y: '+I.vn[1].toFixed(3)+' m';
-  const meta='Bắt điểm: '+snapText+' · '+crsLabel();
-  $('coordBox').textContent=coord+'\n'+meta;
+    stat='Số điểm '+I.n+' · Đoạn '+fmtLen(I.seg)+' · Tổng '+fmtLen(I.tot);
+    if(I.n>=2)stat+=' · Diện tích tạm '+fmtArea(I.area)+' · Chu vi '+fmtLen(I.per);
+    if(I.closeReady)stat+=' · Chữ thập tại điểm đầu: bấm Đặt điểm để khép';
+  }else stat='Chưa đặt điểm đo đầu tiên';
+  $('mText').textContent=stat;
+  $('measureAuxStats').textContent=stat+' · Bắt điểm: '+snapText;
   $('mClose').disabled=mClosed||I.n<3;
   $('mAdd').disabled=mClosed;
   $('mAdd').textContent=mClosed?'✓ Đã khép':I.closeReady?'✓ Khép vùng':'＋ Đặt điểm';
-  $('mDone').textContent=mClosed?'Thoát':I.n>=3?'Xong':'Xong';
+  $('mDone').textContent=mClosed?'Thoát':'Xong';
   $('measureBar').classList.toggle('closed',mClosed);
 }
+
 function closeMeasurePolygon(){
   if(mClosed||mpts.length<6)return false;
   mClosed=true;snapMemo.key='';updateMeasure();redraw();
@@ -1942,23 +1995,27 @@ function addMeasurePoint(){
   const closeSnap=measureCloseCandidate();
   if(closeSnap){closeMeasurePolygon();return;}
   const snap=measureSnap(true);
-  if(snapMode==='perp'&&mpts.length>=2&&(!snap||snap.type!=='vuông góc')){
-    toast('Chưa bắt được chân vuông góc. Đưa dấu + đến gần đường hoặc cạnh KMZ rồi thử lại.',3700);
-    return;
-  }
   const lon=snap?snap.lon:LON(view.cx),lat=snap?snap.lat:LAT(view.cy);
   if(mpts.length>=2&&hav(mpts[mpts.length-2],mpts[mpts.length-1],lon,lat)<0.015){
     toast('Điểm mới quá gần điểm trước đó');return;
   }
   mpts.push(lon,lat);snapMemo.key='';updateMeasure();redraw();
 }
+let originalMeasureTitle=null;
 function setMeasure(on){
   if(on&&drawingTool)setDrawTool(null);
   measuring=on;$('measureBar').hidden=!on;$('bMeasure').classList.toggle('on',on);
   $('app').classList.toggle('measureFit',on);
   mpts=[];mClosed=false;snapMemo.key='';
-  if(on){closeSheet();$('mAutoClose').checked=mAutoClose;updateMeasure();}
-  else {$('measureBar').classList.remove('closed');$('app').classList.remove('measureFit');}
+  if(on){
+    closeSheet();$('mAutoClose').checked=mAutoClose;$('measureAux').hidden=true;
+    if(originalMeasureTitle===null)originalMeasureTitle=document.title;
+    document.title=' '; // Tránh hiện tên ứng dụng ở header, tùy khả năng trình duyệt.
+    updateMeasure();
+  } else {
+    $('measureAux').hidden=true;$('measureBar').classList.remove('closed');$('app').classList.remove('measureFit');
+    if(originalMeasureTitle!==null){document.title=originalMeasureTitle;originalMeasureTitle=null;}
+  }
   positionTrackStatus();redraw();
 }
 $('bMeasure').onclick=()=>setMeasure(!measuring);
@@ -1975,6 +2032,18 @@ $('mDone').onclick=()=>{
   if(!mClosed&&mpts.length>=6){closeMeasurePolygon();return;}
   setMeasure(false);
 };
+// Chạm dòng tọa độ để mở bảng tác vụ phụ, mặc định không chiếm không gian bản đồ.
+$('coordBox').setAttribute('role','button');
+$('coordBox').setAttribute('tabindex','0');
+const measureAuxToggle=()=>{if(measuring)$('measureAux').hidden=!$('measureAux').hidden;};
+$('coordBox').addEventListener('click',measureAuxToggle);
+$('coordBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();measureAuxToggle();}});
+$('mAuxUndo').onclick=()=>{$('mUndo').click();$('measureAux').hidden=true;};
+$('mAuxClose').onclick=()=>{$('mClose').click();$('measureAux').hidden=true;};
+$('mAuxReset').onclick=()=>{$('mClear').click();$('measureAux').hidden=true;};
+$('mAuxExit').onclick=()=>{setMeasure(false);};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&measuring){if(!$('measureAux').hidden)$('measureAux').hidden=true;else setMeasure(false);}});
+
 
 /* ---------- Toàn màn hình (chỉ còn bản vẽ) ---------- */
 let fs=false;
