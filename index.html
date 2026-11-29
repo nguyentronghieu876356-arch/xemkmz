@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.15 Đo KMZ siêu gọn)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.15: đo KMZ siêu gọn, tự bắt chân vuông góc và gần nhất, VN2000.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.16 Đo KMZ siêu gọn + vuông góc)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.16: đo KMZ sát đáy, nút Xong, bắt vuông góc bằng ký hiệu góc vuông, ẩn thước tỷ lệ trong khi đo.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -199,6 +199,39 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #measureAux #mText{display:block!important;font-size:12px;line-height:1.5;white-space:normal;margin:0}
 #app.measureFit #toast{display:none!important}
 @media (max-width:350px){#app.measureFit #measureBar .btns{width:108px}#app.measureFit #measureBar #coordBox{font-size:10.7px}}
+/* V5.16: thanh đo bám sát đáy, X/Y – Đặt điểm – Xong. */
+#app.measureFit #measureBar{
+  left:0!important;right:0!important;bottom:0!important;
+  border-radius:12px 12px 0 0!important;
+  min-height:58px!important;max-height:80px!important;
+  gap:6px!important;padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;
+  z-index:8!important;
+}
+#app.measureFit #measureBar #coordBox{
+  flex:1 1 44%;font-size:clamp(10.5px,2.85vw,13.5px)!important;
+  line-height:1.32!important;padding:2px 3px!important;
+}
+#app.measureFit #measureBar .btns{
+  display:flex!important;flex:0 0 51%!important;width:51%!important;
+  gap:5px!important;margin:0!important;
+}
+#app.measureFit #measureBar .btns #mAdd{
+  flex:1 1 62%!important;width:auto!important;min-width:0;
+  font-size:clamp(12px,3.3vw,15px)!important;
+  line-height:1.13!important;padding:5px 3px!important;
+}
+#app.measureFit #measureBar .btns #mDone{
+  display:block!important;flex:0 0 35%!important;min-width:0;
+  border-radius:9px!important;background:#174f58!important;color:white!important;
+  font:750 clamp(12px,3.1vw,14px)/1.2 system-ui,sans-serif!important;
+  padding:5px 3px!important;
+}
+#app.measureFit #measureBar .btns #mUndo,#app.measureFit #measureBar .btns #mClear{display:none!important}
+@media(max-width:360px){
+  #app.measureFit #measureBar #coordBox{font-size:10.4px!important}
+  #app.measureFit #measureBar .btns{flex-basis:53%!important;width:53%!important}
+}
+
 </style>
 
 <style>
@@ -1299,7 +1332,7 @@ function measureSnap(force=false){
       const tp=((amx-x1)*dx+(amy-y1)*dy)/den;
       if(tp>=-0.000001&&tp<=1.000001){
         const x=x1+tp*dx,y=y1+tp*dy,d=Math.hypot(x-CX,y-CY);
-        if(d<=radius&&Math.hypot(x-amx,y-amy)>1&&(!perp||d<perp.d))perp={x,y,d,type:'vuông góc'};
+        if(d<=radius&&Math.hypot(x-amx,y-amy)>1&&(!perp||d<perp.d))perp={x,y,d,type:'vuông góc',segAngle:Math.atan2(by-ay,bx-ax),segSide:Math.sign(dx*(amy-y1)-dy*(amx-x1))||1};
       }
     }
   };
@@ -1391,20 +1424,28 @@ function drawMeasure(){
       if(I.closeReady){ctx.beginPath();ctx.arc(sx,sy,4,0,2*PI);ctx.fillStyle='#00ffff';ctx.fill();}
     }
   }
-  /* Dấu chữ thập không hiển thị tọa độ, chỉ thông số ở bảng màu vàng. */
+  /* V5.16: Khi bắt được chân vuông góc, chỉ vẽ biểu tượng GÓC VUÔNG tại chân,
+     không chồng dấu chữ thập dạng dấu X hoặc dấu + lên trên. */
   const [tx,ty]=pxOf(MX(I.c[0]),MY(I.c[1]));
-  ctx.beginPath();ctx.moveTo(tx-9,ty);ctx.lineTo(tx+9,ty);ctx.moveTo(tx,ty-9);ctx.lineTo(tx,ty+9);
-  ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3;ctx.strokeStyle=I.closeReady?'#00e6cc':I.snap?'#00e5ff':'#f57c00';ctx.stroke();
   if(I.snap&&I.snap.type==='vuông góc'){
-    /* CAD perpendicular glyph, at true projected foot */
-    ctx.save();ctx.translate(tx+13,ty-19);ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(0,13);ctx.lineTo(13,13);
-    ctx.lineWidth=5;ctx.strokeStyle='#10272b';ctx.stroke();
-    ctx.lineWidth=2.5;ctx.strokeStyle='#41ffdf';ctx.stroke();ctx.restore();
-  }else if(I.snap&&I.snap.type==='gần nhất'){
-    ctx.beginPath();ctx.arc(tx+15,ty-15,5,0,2*PI);
-    ctx.lineWidth=4;ctx.strokeStyle='#142a30';ctx.stroke();
-    ctx.lineWidth=2;ctx.strokeStyle='#30e5ff';ctx.stroke();
+    const ang=I.snap.segAngle||0,side=I.snap.segSide||1;
+    ctx.save();ctx.translate(tx,ty);ctx.rotate(ang);
+    ctx.beginPath();ctx.arc(0,0,3.5,0,2*PI);ctx.fillStyle='#103036';ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(0,side*15);ctx.lineTo(15,side*15);ctx.lineTo(15,0);
+    ctx.lineJoin='miter';ctx.lineCap='square';
+    ctx.lineWidth=7;ctx.strokeStyle='#10272b';ctx.stroke();
+    ctx.lineWidth=3.8;ctx.strokeStyle='#00ffee';ctx.stroke();
+    ctx.restore();
+  }else{
+    ctx.beginPath();ctx.moveTo(tx-9,ty);ctx.lineTo(tx+9,ty);ctx.moveTo(tx,ty-9);ctx.lineTo(tx,ty+9);
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3;
+    ctx.strokeStyle=I.closeReady?'#00e6cc':I.snap?'#00e5ff':'#f57c00';ctx.stroke();
+    if(I.snap&&I.snap.type==='gần nhất'){
+      ctx.beginPath();ctx.arc(tx+15,ty-15,5,0,2*PI);
+      ctx.lineWidth=4;ctx.strokeStyle='#142a30';ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle='#30e5ff';ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -1423,6 +1464,20 @@ function drawGPS(){
   ctx.beginPath(); ctx.arc(x,y,8,0,2*PI); ctx.fillStyle='#2196f3'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke();
 }
 function drawScale(){
+  if(measuring){
+    /* Không vẽ thước 20 m khi đo. Ghi nguồn ảnh nền vẫn phải hiển thị. */
+    const source=BASES[baseIdx].attr;
+    if(source){
+      ctx.save();ctx.font='10px system-ui,sans-serif';ctx.textBaseline='bottom';
+      const y=H-(($('measureBar').offsetHeight||64)+6);
+      ctx.fillStyle='rgba(10,27,31,.65)';
+      const w=ctx.measureText(source).width+10;
+      ctx.fillRect(3,y-16,w,19);
+      ctx.fillStyle='#fff';ctx.fillText(source,8,y);
+      ctx.restore();
+    }
+    return;
+  }
   const BH=$('bar').offsetHeight;
   const lat=LAT(view.cy), mp=mpp(lat), target=100*mp;
   const p10=Math.pow(10,Math.floor(Math.log10(target)));
@@ -2028,10 +2083,7 @@ $('mUndo').onclick=()=>{
   snapMemo.key='';updateMeasure();redraw();
 };
 $('mClear').onclick=()=>{mpts=[];mClosed=false;snapMemo.key='';updateMeasure();redraw();};
-$('mDone').onclick=()=>{
-  if(!mClosed&&mpts.length>=6){closeMeasurePolygon();return;}
-  setMeasure(false);
-};
+$('mDone').onclick=()=>{setMeasure(false);};
 // Chạm dòng tọa độ để mở bảng tác vụ phụ, mặc định không chiếm không gian bản đồ.
 $('coordBox').setAttribute('role','button');
 $('coordBox').setAttribute('tabindex','0');
