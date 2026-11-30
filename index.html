@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.20 Đo KMZ, bắt điểm, tự cập nhật)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.20: tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.21 Chữ luôn nằm ngang)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.21: chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -1250,7 +1250,7 @@ function drawStyledKMLLabels(){
   for(const {f,p} of L.pt){
     const st=f.style;
     if(!st.labelStyle||st.labelScale===0||!f.name) continue;
-    const x=p.m[0]*S+ox,y=p.m[1]*S+oy;
+    const [x,y]=rotateXY(p.m[0]*S+ox,p.m[1]*S+oy); /* V5.21: tính theo màn hình để chữ luôn nằm ngang khi xoay bản đồ */
     if(x < -170 || x > W+170 || y < -35 || y > H+35) continue;
     items.push({x,y,name:f.name,style:st});
   }
@@ -1259,7 +1259,7 @@ function drawStyledKMLLabels(){
   /* Vùng trung tâm được ưu tiên, tránh một điểm sát mép che toàn bộ tên khác. */
   items.sort((a,b)=>Math.hypot(a.x-W/2,a.y-H/2)-Math.hypot(b.x-W/2,b.y-H/2));
   const boxes=[];let used=0;
-  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(const it of items){
     const fs=clamp(19*(it.style.labelScale??1),12,19);
     ctx.font='600 '+fs.toFixed(1)+'px system-ui,Roboto,sans-serif';
@@ -1284,7 +1284,7 @@ function drawPointLabels(){
   const visible=[];
   for(const {f,p} of L.pt){
     if(!f.name || f.style.labelStyle) continue; /* Tránh vẽ trùng nhãn xã theo màu trắng */
-    const x=p.m[0]*S+ox, y=p.m[1]*S+oy;
+    const [x,y]=rotateXY(p.m[0]*S+ox,p.m[1]*S+oy);
     if(x<0||x>W||y<0||y>H) continue;
     visible.push({x,y,name:f.name});
   }
@@ -1293,6 +1293,7 @@ function drawPointLabels(){
   const cellW=dense?160:120, cellH=dense?42:28;
   const occupied=new Set(), maxLabels=dense?24:70;
   let count=0;
+  ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.font='600 12px system-ui,sans-serif'; ctx.textBaseline='middle';
   for(const {x,y,name} of visible){
     const key=Math.floor((x+25)/cellW)+','+Math.floor(y/cellH);
@@ -1302,6 +1303,7 @@ function drawPointLabels(){
     ctx.fillStyle='#fff'; ctx.fillText(name,x+Math.max(7,pointRadius()+5),y);
     if(++count>=maxLabels) break;
   }
+  ctx.restore();
 }
 function usePointCache(){ return L.pt.length>=40; } /* lớp phủ điểm trong suốt vẫn hoạt động khi xoay hai ngón */
 function renderPointCache(){
@@ -1740,9 +1742,9 @@ function addPlace(lat,lon,title,note=''){
 }
 function drawPlaces(){
   if(!PL.length) return;
-  ctx.save(); ctx.lineJoin='round'; ctx.textBaseline='middle'; ctx.font='700 13px system-ui,sans-serif';
+  ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.lineJoin='round'; ctx.textBaseline='middle'; ctx.font='700 13px system-ui,sans-serif';
   for(const pl of PL){
-    const [x,y]=pxOf(MX(pl.lon),MY(pl.lat)); if(x<-60||x>W+200||y<-60||y>H+60) continue;
+    const [x,y]=rotateXY(...pxOf(MX(pl.lon),MY(pl.lat))); if(x<-60||x>W+200||y<-60||y>H+60) continue;
     const r=10, cy=y-26;
     ctx.beginPath(); ctx.moveTo(x,y);
     ctx.bezierCurveTo(x-r*0.9,y-14,x-r,cy+r*0.4,x-r,cy);
@@ -1755,7 +1757,7 @@ function drawPlaces(){
   ctx.restore();
 }
 function hitPlace(sx,sy){
-  for(let i=PL.length-1;i>=0;i--){ const [x,y]=pxOf(MX(PL[i].lon),MY(PL[i].lat)); if(Math.hypot(sx-x,sy-(y-20))<26) return PL[i]; }
+  for(let i=PL.length-1;i>=0;i--){ const [x,y]=rotateXY(...pxOf(MX(PL[i].lon),MY(PL[i].lat))); if(Math.hypot(sx-x,sy-(y-20))<26) return PL[i]; }
   return null;
 }
 const gmUrl=(lat,lon)=>'https://www.google.com/maps?q='+lat.toFixed(6)+','+lon.toFixed(6);
@@ -2772,7 +2774,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.20';
+const APP_VER='5.21';
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
