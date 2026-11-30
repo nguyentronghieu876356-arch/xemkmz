@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.21 Chữ luôn nằm ngang)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.21: chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.22 Xem phố)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.22: thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -38,6 +38,9 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #zoom #roadLabelsBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;font-weight:700;line-height:1}
 #zoom #roadLabelsBtn small{font-size:9px;font-weight:500;line-height:1.1}
 #zoom #roadLabelsBtn.on{background:rgba(2,119,189,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#zoom #svBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:19px;line-height:1;padding:0}
+#zoom #svBtn small{font-size:9px;font-weight:500;line-height:1.1}
+#zoom #svBtn.on{background:rgba(255,160,0,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
 #zoom #roadLabelsBtn:disabled{opacity:.5}
 #zoom #rotBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;line-height:1}
 #zoom #rotBtn svg{width:26px;height:26px;transition:none}
@@ -292,7 +295,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <div id="sRes" hidden></div>
     <span id="topInfo">Chưa mở file</span><button id="crsQuick" type="button" aria-label="Chọn múi chiếu VN-2000">VN-2000 · Tiền Giang 105°45′</button>
   </div>
-  <div id="zoom"><button id="zin" aria-label="Phóng to">＋</button><button id="zout" aria-label="Thu nhỏ">－</button><button id="fsBtn" aria-label="Toàn màn hình">⛶</button><button id="roadLabelsBtn" type="button" aria-label="Bật tắt tên đường" aria-pressed="true" title="Bật/tắt tên đường trên ảnh vệ tinh"><span>Aa</span><small>Đường</small></button><button id="rotBtn" type="button" aria-label="Xoay bản đồ, la bàn" title="Chạm: bật/tắt chế độ xoay · Chạm đúp: về hướng Bắc · Ctrl+con lăn: xoay"><svg id="rotNeedle" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><path d="M13 3.5 17 13H9z" fill="#ff5252"/><path d="M13 22.5 9 13h8z" fill="#fff"/></svg><small id="rotTxt">Xoay</small></button></div>
+  <div id="zoom"><button id="zin" aria-label="Phóng to">＋</button><button id="zout" aria-label="Thu nhỏ">－</button><button id="fsBtn" aria-label="Toàn màn hình">⛶</button><button id="roadLabelsBtn" type="button" aria-label="Bật tắt tên đường" aria-pressed="true" title="Bật/tắt tên đường trên ảnh vệ tinh"><span>Aa</span><small>Đường</small></button><button id="rotBtn" type="button" aria-label="Xoay bản đồ, la bàn" title="Chạm: bật/tắt chế độ xoay · Chạm đúp: về hướng Bắc · Ctrl+con lăn: xoay"><svg id="rotNeedle" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><path d="M13 3.5 17 13H9z" fill="#ff5252"/><path d="M13 22.5 9 13h8z" fill="#fff"/></svg><small id="rotTxt">Xoay</small></button><button id="svBtn" type="button" aria-label="Xem phố" aria-pressed="false" title="Xem phố (Street View): hiện đường có ảnh, chạm vào bản đồ để mở"><span>🚶</span><small>Phố</small></button></div>
   <div id="empty" hidden><div>Chưa có dữ liệu. Vào <b>Dự án</b> để nhập KMZ/KML/CAD.</div></div>
   <div id="measureBar" hidden>
     <div id="mText">Di chuyển chữ thập để đo, bấm Đặt điểm.</div>
@@ -447,6 +450,16 @@ const fmtCoord=(lat,lon)=>lat.toFixed(6)+', '+lon.toFixed(6);
 const MAXZ=23; /* phóng to tối đa của bản đồ (ảnh nền sẽ được phóng lớn khi vượt mức gốc) */
 const GURL='https://mt{s}.google.com/vt/lyrs={L}&hl=vi&x={x}&y={y}&z={z}';
 const ESRI_LBL={id:'esri_lbl',url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',max:19};
+/* V5.22: xem phố. Đường màu xanh = nơi Google có ảnh đường phố (lớp phủ không chính thức của Google,
+   có thể không tải được). Mở xem phố bằng đường link chính thức của Google Maps, không cần khóa API. */
+const SV_LAYER={id:'g_sv',url:'https://mts1.googleapis.com/vt?hl=vi&lyrs=svv|cb_client:apiv3&style=40,18&x={x}&y={y}&z={z}',max:21};
+let svMode=false;
+const svHeading=()=>Math.round(((-view.rot*180/PI)%360+360)%360); /* hướng phía trên màn hình */
+const svUrl=(lat,lon,h)=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat.toFixed(6)+','+lon.toFixed(6)+'&heading='+(h==null?svHeading():h)+'&pitch=0&fov=90';
+function openStreetView(lat,lon){
+  window.open(svUrl(lat,lon),'_blank','noopener,noreferrer');
+  toast('Đang mở xem phố… Nếu chỗ này chưa có ảnh đường phố, Google Maps sẽ báo hoặc đưa tới chỗ gần nhất có ảnh.',4500);
+}
 const BASES=[
   {id:'g_sat',name:'Vệ tinh Google',url:GURL.replace('{L}','s'),max:20,hd:true,attr:'Ảnh © Google',
     lbl:{id:'g_lbl',url:GURL.replace('{L}','h'),max:20}},
@@ -1646,6 +1659,7 @@ function draw(){
     drawTileLayer(b,true,(hdOn&&b.hd&&DPR>1)?1:0);
     if(labelsOn&&b.lbl) drawTileLayer(b.lbl,false,0);
   }
+  if(svMode) drawTileLayer(SV_LAYER,false,0);
   drawOverlays(); drawVectorLayer(); drawPoints(); drawSelected(); drawSketch(); drawTrack(); drawMeasure(); if(measuring) updateMeasure(); if(drawingTool) updateDrawingBar(); drawPlaces(); drawPin(); drawGPS(); ctx.restore(); drawScale();
 }
 function resize(){
@@ -1775,6 +1789,7 @@ function pointSheet(lat,lon,title,pl){
     const bt=el('div',{class:'btns'});
     if(!pl) bt.append(el('button',{class:'save',text:'📍 Lưu vị trí',onclick:()=>{ pin=null; showPlace(addPlace(lat,lon,title)); }}));
     bt.append(el('a',{href:dirUrl(lat,lon),target:'_blank',rel:'noopener noreferrer',text:'🧭 Chỉ đường'}));
+    bt.append(el('a',{href:svUrl(lat,lon),target:'_blank',rel:'noopener noreferrer',text:'🚶 Xem phố'}));
     bt.append(el('button',{text:'📤 Chia sẻ vị trí',onclick:()=>sharePlace(lat,lon,pl?pl.name:title)}));
     bt.append(el('button',{class:'gray',text:'Chép WGS84',onclick:()=>copyText(fmtCoord(lat,lon))}));
     bt.append(el('button',{class:'gray',text:'Chép VN2000',onclick:()=>copyText(vnTxt)}));
@@ -1822,7 +1837,8 @@ function longPressMenu(x,y){
   openSheet('Chọn thao tác tại vị trí',b=>{
     b.append(el('div',{class:'btns'},
       el('button',{text:'📍 Đánh dấu & ghi chú text',onclick:()=>openNoteEditor(lat,lon)}),
-      el('button',{text:'🧭 Chỉ đường',onclick:()=>{ window.open(dirUrl(lat,lon),'_blank','noopener,noreferrer'); closeSheet(); }})));
+      el('button',{text:'🧭 Chỉ đường',onclick:()=>{ window.open(dirUrl(lat,lon),'_blank','noopener,noreferrer'); closeSheet(); }}),
+      el('button',{text:'🚶 Xem phố tại đây',onclick:()=>{ closeSheet(); openStreetView(lat,lon); }})));
   });
 }
 /* ---------- Bảng lớp ---------- */
@@ -2482,6 +2498,7 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); if(e.ctrlKey||e.metaKey){ r
 function act(x,y){
   if(drawingTool){if(Math.hypot(x-W/2,y-H/2)<44)pushDrawPoint();return;}
   if(measuring){ if(Math.hypot(x-W/2,y-H/2)<44) addMeasurePoint(); return; } /* Chạm gần dấu + giữa màn hình để đặt điểm */
+  if(svMode){ const [wx,wy]=s2w(x,y); pin={lat:LAT(wy),lon:LON(wx)}; redraw(); openStreetView(pin.lat,pin.lon); return; }
   if(fs) return;
   const pl=hitPlace(x,y); if(pl){ showPlace(pl); return; }
   const h=hit(x,y);
@@ -2722,6 +2739,12 @@ sClr.onclick=()=>{ sIn.value=''; cancelSuggest(); sIn.focus(); onInput(); };
 $('zin').onclick=()=>zoomAt(W/2,H/2,Math.round(view.z)+1);
 $('zout').onclick=()=>zoomAt(W/2,H/2,Math.round(view.z)-1);
 $('roadLabelsBtn').onclick=()=>setRoadLabels(!labelsOn);
+$('svBtn').onclick=()=>{
+  svMode=!svMode; const b=$('svBtn'); b.classList.toggle('on',svMode); b.setAttribute('aria-pressed',svMode);
+  if(svMode){ if(view.z<15) zoomAt(W/2,H/2,15); toast('Xem phố: đường màu xanh là nơi có ảnh. Chạm vào bản đồ để mở, nhìn theo hướng phía trên màn hình. Bấm 🚶 lần nữa để tắt.',5000); }
+  else { pin=null; toast('Đã tắt xem phố'); }
+  redraw();
+};
 (function(){ const b=$('rotBtn'); let t=0;
   b.onclick=()=>{
     const now=performance.now();
@@ -2774,7 +2797,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.21';
+const APP_VER='5.22';
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
