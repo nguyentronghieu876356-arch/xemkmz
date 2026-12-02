@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.23 Đọc ảnh tham chiếu, Civil 3D)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.23: CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.24 Đo diện tích theo vùng)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.24: nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -239,6 +239,21 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
    Không cộng env(safe-area-inset-bottom) vì Chrome Android báo khoảng này cả khi
    thanh điều hướng không đè lên trang, làm thừa một dải vàng trống ở dưới. */
 #mDist{display:none}
+/* V5.24: menu chọn kiểu đo + thanh kết quả đo diện tích */
+#measureMenu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));width:min(340px,92vw);background:#fff;color:#263238;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:8px;z-index:8;display:flex;flex-direction:column;gap:6px}
+#measureMenu[hidden]{display:none}
+#measureMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:12px;background:#fff6dc;color:#3d2c00;padding:11px 14px;font:800 16px/1.2 system-ui,sans-serif}
+#measureMenu button small{font:500 12.5px/1.3 system-ui,sans-serif;color:#6d5a2a}
+#measureMenu button:active{background:#ffe7a3}
+#areaBar{position:absolute;left:0;right:0;bottom:0;height:88px;z-index:4;background:rgba(250,190,43,.97);color:#1f2a33;border-radius:12px 12px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.3);
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:1fr 1fr;column-gap:5px;padding:5px 6px}
+#areaBar[hidden]{display:none}
+#areaBar #aLine1{grid-column:1;grid-row:1;align-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;font:800 var(--fs,17px)/1.15 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+#areaBar #aLine2{grid-column:1;grid-row:2;align-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;color:#3d2c00;font:650 var(--fs,15.5px)/1.2 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+#areaBar button{grid-row:1/3;border:0;border-radius:10px;font:800 clamp(12.5px,3.5vw,15px)/1.15 system-ui,sans-serif;padding:4px 4px}
+#areaBar #aMode{grid-column:2;width:clamp(70px,19vw,92px);background:#fff;color:#995000;white-space:normal}
+#areaBar #aDone{grid-column:3;width:clamp(48px,13vw,60px);background:#26535c;color:#fff}
+#app.areaFit #top,#app.areaFit #zoom,#app.areaFit #bar,#app.areaFit #sheet,#app.areaFit #empty,#app.areaFit #trackStatus,#app.areaFit #measureMenu{display:none!important}
 #app.measureFit #measureBar{
   display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:1fr 1fr;
   column-gap:5px!important;row-gap:0!important;align-items:stretch!important;
@@ -297,6 +312,16 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
   </div>
   <div id="zoom"><button id="zin" aria-label="Phóng to">＋</button><button id="zout" aria-label="Thu nhỏ">－</button><button id="fsBtn" aria-label="Toàn màn hình">⛶</button><button id="roadLabelsBtn" type="button" aria-label="Bật tắt tên đường" aria-pressed="true" title="Bật/tắt tên đường trên ảnh vệ tinh"><span>Aa</span><small>Đường</small></button><button id="rotBtn" type="button" aria-label="Xoay bản đồ, la bàn" title="Chạm: bật/tắt chế độ xoay · Chạm đúp: về hướng Bắc · Ctrl+con lăn: xoay"><svg id="rotNeedle" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><path d="M13 3.5 17 13H9z" fill="#ff5252"/><path d="M13 22.5 9 13h8z" fill="#fff"/></svg><small id="rotTxt">Xoay</small></button><button id="svBtn" type="button" aria-label="Xem phố" aria-pressed="false" title="Xem phố (Street View): hiện đường có ảnh, chạm vào bản đồ để mở"><span>🚶</span><small>Phố</small></button></div>
   <div id="empty" hidden><div>Chưa có dữ liệu. Vào <b>Dự án</b> để nhập KMZ/KML/CAD.</div></div>
+  <div id="measureMenu" hidden role="menu" aria-label="Chọn kiểu đo">
+    <button id="mmLine" type="button" role="menuitem">📏 Đo đoạn thẳng<small>Đặt từng điểm: chiều dài từng đoạn, tổng; khép vùng để có diện tích</small></button>
+    <button id="mmArea" type="button" role="menuitem">⬛ Đo diện tích<small>Chạm vào bên trong một vùng kín: tô màu, ghi diện tích và chiều dài các cạnh</small></button>
+  </div>
+  <div id="areaBar" hidden>
+    <div id="aLine1">Chạm vào bên trong một vùng kín</div>
+    <div id="aLine2">Vùng nhỏ nhất do các nét bao quanh</div>
+    <button id="aMode" type="button" title="Đổi cách chọn vùng">Cả thửa</button>
+    <button id="aDone" type="button">Xong</button>
+  </div>
   <div id="measureBar" hidden>
     <div id="mText">Di chuyển chữ thập để đo, bấm Đặt điểm.</div>
     <div id="coordBox">VN-2000: đang xác định…</div>
@@ -1595,12 +1620,12 @@ function drawGPS(){
   ctx.beginPath(); ctx.arc(x,y,8,0,2*PI); ctx.fillStyle='#2196f3'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke();
 }
 function drawScale(){
-  if(measuring){
+  if(measuring||(typeof areaMode!=='undefined'&&areaMode)){
     /* Không vẽ thước 20 m khi đo. Ghi nguồn ảnh nền vẫn phải hiển thị. */
     const source=BASES[baseIdx].attr;
     if(source){
       ctx.save();ctx.font='10px system-ui,sans-serif';ctx.textBaseline='bottom';
-      const y=H-(($('measureBar').offsetHeight||64)+6);
+      const y=H-(((areaMode?$('areaBar'):$('measureBar')).offsetHeight||64)+6);
       ctx.fillStyle='rgba(10,27,31,.65)';
       const w=ctx.measureText(source).width+10;
       ctx.fillRect(3,y-16,w,19);
@@ -1660,7 +1685,7 @@ function draw(){
     if(labelsOn&&b.lbl) drawTileLayer(b.lbl,false,0);
   }
   if(svMode) drawTileLayer(SV_LAYER,false,0);
-  drawOverlays(); drawVectorLayer(); drawPoints(); drawSelected(); drawSketch(); drawTrack(); drawMeasure(); if(measuring) updateMeasure(); if(drawingTool) updateDrawingBar(); drawPlaces(); drawPin(); drawGPS(); ctx.restore(); drawScale();
+  drawOverlays(); drawVectorLayer(); drawPoints(); drawSelected(); drawSketch(); drawTrack(); drawMeasure(); drawAreaSel(); if(measuring) updateMeasure(); if(drawingTool) updateDrawingBar(); drawPlaces(); drawPin(); drawGPS(); ctx.restore(); drawScale();
 }
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,3);
@@ -2222,6 +2247,7 @@ function exitMeasureFS(){ setTimeout(resize,80); }
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) measureFS=false; setTimeout(()=>{ resize(); if(typeof positionTrackStatus==='function') positionTrackStatus(); },60); });
 function setMeasure(on){
   if(on&&drawingTool)setDrawTool(null);
+  if(on&&typeof areaMode!=='undefined'&&areaMode)setAreaMode(false);
   measuring=on;$('measureBar').hidden=!on;$('bMeasure').classList.toggle('on',on);
   $('app').classList.toggle('measureFit',on);
   mpts=[];mClosed=false;snapMemo.key='';
@@ -2238,7 +2264,168 @@ function setMeasure(on){
   }
   positionTrackStatus();redraw();
 }
-$('bMeasure').onclick=()=>setMeasure(!measuring);
+$('bMeasure').onclick=e=>{
+  e.stopPropagation();
+  if(measuring){ setMeasure(false); return; }
+  if(areaMode){ setAreaMode(false); return; }
+  const m=$('measureMenu'); m.hidden=!m.hidden;
+};
+$('mmLine').onclick=()=>{ $('measureMenu').hidden=true; setMeasure(true); };
+$('mmArea').onclick=()=>{ $('measureMenu').hidden=true; setAreaMode(true); };
+document.addEventListener('pointerdown',e=>{ const m=$('measureMenu'); if(!m.hidden&&!m.contains(e.target)&&e.target.closest('#bMeasure')===null) m.hidden=true; },true);
+
+/* ================= V5.24: ĐO DIỆN TÍCH THEO VÙNG KÍN =================
+   Chạm vào bên trong một vùng: mặc định lấy vùng nhỏ nhất do mọi nét đang hiện bao quanh điểm chạm
+   (giống chọn điểm trong vùng khi tô hatch trong CAD, nên cắt được phần thửa nằm trong ranh);
+   nút "Cả thửa" lấy nguyên đối tượng khép kín (polygon / polyline kín) chứa điểm chạm. */
+let areaMode=false, areaWhole=false, areaSel=null;
+function setAreaMode(on){
+  if(on){ if(measuring) setMeasure(false); if(drawingTool) setDrawTool(null); closeSheet(); }
+  areaMode=on; areaSel=null; $('areaBar').hidden=!on; $('bMeasure').classList.toggle('on',on);
+  $('app').classList.toggle('areaFit',on);
+  if(on){ enterMeasureFS(); areaWhole=false; updateAreaBar(); }
+  positionTrackStatus(); redraw();
+}
+$('aDone').onclick=()=>setAreaMode(false);
+$('aMode').onclick=()=>{ areaWhole=!areaWhole; if(areaSel) areaPickAt(areaSel.at[0],areaSel.at[1]); updateAreaBar(); redraw(); };
+function updateAreaBar(){
+  const l1=$('aLine1'), l2=$('aLine2');
+  $('aMode').textContent=areaWhole?'Vùng nhỏ':'Cả thửa';
+  if(!areaSel){
+    l1.textContent=areaSel===false?'Không có vùng kín quanh điểm chạm':'Chạm vào bên trong một vùng kín';
+    l2.textContent=areaWhole?'Lấy cả đối tượng khép kín (thửa)':'Vùng nhỏ nhất do các nét bao quanh';
+  } else {
+    l1.innerHTML='S = '+fmtArea(areaSel.area).replace('  (',' <small style="font-weight:650">(').replace(')',')</small>');
+    l2.textContent='Chu vi '+fmtLen(areaSel.per)+' · '+areaSel.n+' cạnh'+(areaSel.name?' · '+areaSel.name:'');
+  }
+  fitLine(l1,17,11); fitLine(l2,15.5,11);
+}
+const pipM=(m,x,y)=>{ let c=false; const n=m.length/2; for(let i=0,j=n-1;i<n;j=i++){ const xi=m[2*i],yi=m[2*i+1],xj=m[2*j],yj=m[2*j+1]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; };
+const llOfM=m=>{ const a=new Array(m.length); for(let i=0;i<m.length;i+=2){ a[i]=LON(m[i]); a[i+1]=LAT(m[i+1]); } return a; };
+const dropClose=ll=>(ll.length>=6&&Math.abs(ll[0]-ll[ll.length-2])<1e-10&&Math.abs(ll[1]-ll[ll.length-1])<1e-10)?ll.slice(0,-2):ll;
+/* Đối tượng khép kín nhỏ nhất chứa điểm (polygon KML, đường khép kín, hình vẽ tay khép kín) */
+function areaObjectAt(wx,wy){
+  let best=null;
+  const consider=(rings,name)=>{ const outer=dropClose(rings[0]); if(outer.length<6) return;
+    let a=ringArea(outer); for(let i=1;i<rings.length;i++) a-=ringArea(dropClose(rings[i]));
+    if(a>0&&(!best||a<best.area)) best={rings:rings.map(dropClose),area:a,name:name||''}; };
+  const inBB=bb=>bb&&wx>=bb[0]&&wx<=bb[2]&&wy>=bb[1]&&wy<=bb[3];
+  for(const {f,p} of L.pg){ if(!inBB(p.bb)||!p.rings.length||!pipM(p.rings[0].m,wx,wy)) continue;
+    let hole=false; for(let i=1;i<p.rings.length;i++) if(pipM(p.rings[i].m,wx,wy)){ hole=true; break; } if(hole) continue;
+    consider(p.rings.map(r=>Array.from(r.ll||llOfM(r.m))),f&&f.name); }
+  for(const {f,p} of L.ln){ const m=p.m, n=m.length/2; if(n<4||!inBB(p.bb)) continue;
+    const d=Math.hypot(m[0]-m[m.length-2],m[1]-m[m.length-1]), ext=Math.hypot(p.bb[2]-p.bb[0],p.bb[3]-p.bb[1]);
+    if(d>ext*1e-4||!pipM(m,wx,wy)) continue; consider([llOfM(m)],f&&f.name); }
+  if(drawVisible) for(const sh of drawShapes){ if(!['hatch','circle'].includes(sh.kind)&&!(sh.pts.length>3&&hav(...sh.pts[0],...sh.pts.at(-1))<0.05)) continue;
+    const m=toM(sh.pts.flat()); if(!pipM(m,wx,wy)) continue; consider([sh.pts.flat()],sh.name); }
+  return best;
+}
+/* Vùng nhỏ nhất do các nét bao quanh: dựng đồ thị phẳng từ các đoạn thẳng (cắt nhau thì tách tại giao điểm,
+   chạm nhau trong 2 cm thì nối), bỏ các nhánh cụt, bắn tia từ điểm chạm sang phải tới cạnh gần nhất,
+   rồi đi vòng theo mặt nằm bên trái cạnh đó. */
+function areaFaceAt(wx,wy){
+  const lat0=LAT(wy), K=40075016.686*Math.cos(lat0*PI/180), TOL=0.02;
+  const halfScreen=Math.hypot(W,H)/2/SC()*K;
+  for(const f of [1.2,3.5,10]){
+    const r=Math.max(40,halfScreen*f), rw=r/K, win=[wx-rw,wy-rw,wx+rw,wy+rw];
+    const AX=[],AY=[],BX=[],BY=[];
+    const over=bb=>!(bb[2]<win[0]||bb[0]>win[2]||bb[3]<win[1]||bb[1]>win[3]);
+    const addM=(m,closed)=>{ const n=m.length/2; for(let i=0;i<n-1+(closed?1:0);i++){ const j=(i+1)%n;
+      const x1=m[2*i],y1=m[2*i+1],x2=m[2*j],y2=m[2*j+1];
+      if(Math.max(x1,x2)<win[0]||Math.min(x1,x2)>win[2]||Math.max(y1,y2)<win[1]||Math.min(y1,y2)>win[3]) continue;
+      AX.push((x1-wx)*K);AY.push((wy-y1)*K);BX.push((x2-wx)*K);BY.push((wy-y2)*K); } };
+    for(const {p} of L.ln) if(over(p.bb)) addM(p.m,false);
+    for(const {p} of L.pg) if(over(p.bb)) for(const rg of p.rings) addM(rg.m,true);
+    if(drawVisible) for(const sh of drawShapes) if(sh.pts.length>=2) addM(toM(sh.pts.flat()),sh.kind==='hatch'||sh.kind==='circle');
+    const N=AX.length; if(!N||N>120000) return null;
+    /* lưới không gian để tìm cặp đoạn gần nhau */
+    const G=Math.max(r/120,0.5), grid=new Map(), OFF=524288, cellKey=(i,j)=>(i+OFF)*1048576+(j+OFF);
+    for(let s=0;s<N;s++){ const i0=Math.floor(Math.min(AX[s],BX[s])/G),i1=Math.floor(Math.max(AX[s],BX[s])/G),j0=Math.floor(Math.min(AY[s],BY[s])/G),j1=Math.floor(Math.max(AY[s],BY[s])/G);
+      if((i1-i0+1)*(j1-j0+1)>4000) continue;
+      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){ const k=cellKey(i,j); let a=grid.get(k); if(!a)grid.set(k,a=[]); a.push(s); } }
+    const P=Array.from({length:N},()=>[0,1]);
+    const onSeg=(s,x,y)=>{ const dx=BX[s]-AX[s],dy=BY[s]-AY[s],L2=dx*dx+dy*dy; if(L2<1e-12) return; const t=((x-AX[s])*dx+(y-AY[s])*dy)/L2; if(t<=0||t>=1) return;
+      const px=AX[s]+t*dx-x,py=AY[s]+t*dy-y; if(px*px+py*py<=TOL*TOL) P[s].push(t); };
+    for(const [k,a] of grid){ if(a.length<2) continue; const ci0=Math.floor(k/1048576), cj=k-ci0*1048576-OFF, ci=ci0-OFF;
+      for(let u=0;u<a.length;u++)for(let v=u+1;v<a.length;v++){ const s=a[u],q=a[v];
+        const rx=BX[s]-AX[s],ry=BY[s]-AY[s],sx=BX[q]-AX[q],sy=BY[q]-AY[q],den=rx*sy-ry*sx;
+        if(Math.abs(den)>1e-12){ const qx=AX[q]-AX[s],qy=AY[q]-AY[s],t=(qx*sy-qy*sx)/den,w=(qx*ry-qy*rx)/den;
+          if(t>0&&t<1&&w>0&&w<1){ const ix=AX[s]+t*rx,iy=AY[s]+t*ry; if(Math.floor(ix/G)===ci&&Math.floor(iy/G)===cj){ P[s].push(t); P[q].push(w); } } }
+        onSeg(q,AX[s],AY[s]); onSeg(q,BX[s],BY[s]); onSeg(s,AX[q],AY[q]); onSeg(s,BX[q],BY[q]); } }
+    /* đỉnh: gộp các điểm cách nhau dưới TOL */
+    const NX=[],NY=[],nodeGrid=new Map();
+    const node=(x,y)=>{ const ci=Math.floor(x/TOL),cj=Math.floor(y/TOL);
+      for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){ const a=nodeGrid.get((ci+di)+','+(cj+dj)); if(a)for(const id of a) if(Math.abs(NX[id]-x)<=TOL&&Math.abs(NY[id]-y)<=TOL) return id; }
+      const id=NX.length; NX.push(x);NY.push(y); const k=ci+','+cj; let a=nodeGrid.get(k); if(!a)nodeGrid.set(k,a=[]); a.push(id); return id; };
+    const adj=new Map(), eset=new Set();
+    const link=(a,b)=>{ if(a===b) return; const k=a<b?a+'_'+b:b+'_'+a; if(eset.has(k)) return; eset.add(k);
+      if(!adj.has(a))adj.set(a,new Set()); if(!adj.has(b))adj.set(b,new Set()); adj.get(a).add(b); adj.get(b).add(a); };
+    for(let s=0;s<N;s++){ const ts=P[s].sort((a,b)=>a-b); let prev=null;
+      for(const t of ts){ const id=node(AX[s]+t*(BX[s]-AX[s]),AY[s]+t*(BY[s]-AY[s])); if(prev!==null) link(prev,id); prev=id; } }
+    /* bỏ nhánh cụt */
+    const q=[]; for(const [n,set] of adj) if(set.size<2) q.push(n);
+    while(q.length){ const n=q.pop(), set=adj.get(n); if(!set) continue; if(set.size>=2) continue; for(const m of set){ const o=adj.get(m); o.delete(n); if(o.size<2) q.push(m); } adj.delete(n); }
+    /* tia sang phải từ điểm chạm (0,0) */
+    let best=null;
+    for(const [a,set] of adj) for(const b of set){ if(b<a) continue; const ya=NY[a],yb=NY[b];
+      if((ya>0)===(yb>0)) continue; const x=NX[a]+(0-ya)*(NX[b]-NX[a])/(yb-ya); if(x>0&&(!best||x<best.x)) best={x,a,b}; }
+    if(!best) continue;
+    let u=best.a,v=best.b; if((NX[v]-NX[u])*(0-NY[u])-(NY[v]-NY[u])*(0-NX[u])<0){ const t=u;u=v;v=t; }
+    const sorted=new Map(), around=n=>{ let s=sorted.get(n); if(!s){ s=[...adj.get(n)].sort((p,q)=>Math.atan2(NY[p]-NY[n],NX[p]-NX[n])-Math.atan2(NY[q]-NY[n],NX[q]-NX[n])); sorted.set(n,s); } return s; };
+    const su=u,sv=v,ring=[u]; let ok=false;
+    for(let step=0;step<50000;step++){ const nb=around(v), i=nb.indexOf(u), w=nb[(i-1+nb.length)%nb.length];
+      ring.push(v); u=v; v=w; if(u===su&&v===sv){ ok=true; break; } }
+    if(!ok) continue; ring.pop();
+    let A2=0,inside=false; const n=ring.length;
+    for(let i=0,j=n-1;i<n;j=i++){ const xi=NX[ring[i]],yi=NY[ring[i]],xj=NX[ring[j]],yj=NY[ring[j]]; A2+=xj*yi-xi*yj; if((yi>0)!==(yj>0)&&0<(xj-xi)*(0-yi)/(yj-yi)+xi) inside=!inside; }
+    if(!(A2>0)||!inside) continue; /* đi ngược chiều kim đồng hồ (A2>0) mới là vùng kín; A2<0 là mặt ngoài cùng */
+    let bx0=Infinity,bx1=-Infinity,by0=Infinity,by1=-Infinity; for(const id of ring){ bx0=Math.min(bx0,NX[id]);bx1=Math.max(bx1,NX[id]);by0=Math.min(by0,NY[id]);by1=Math.max(by1,NY[id]); }
+    if(f<10&&(bx0<-r*0.98||bx1>r*0.98||by0<-r*0.98||by1>r*0.98)) continue; /* vùng chạm mép cửa sổ dữ liệu: thử cửa sổ lớn hơn */
+    const ll=[]; for(const id of ring){ ll.push(LON(wx+NX[id]/K),LAT(wy-NY[id]/K)); }
+    /* gộp các đỉnh thẳng hàng để đếm cạnh cho đúng */
+    const clean=[]; const m=ll.length/2;
+    for(let i=0;i<m;i++){ const a=(i-1+m)%m,c=(i+1)%m, x0=NX[ring[a]],y0=NY[ring[a]],x1=NX[ring[i]],y1=NY[ring[i]],x2=NX[ring[c]],y2=NY[ring[c]];
+      const cr=(x1-x0)*(y2-y1)-(y1-y0)*(x2-x1), l1=Math.hypot(x1-x0,y1-y0), l2=Math.hypot(x2-x1,y2-y1);
+      if(Math.abs(cr)>1e-4*l1*l2||l1<1e-6) clean.push(ll[2*i],ll[2*i+1]); }
+    return {rings:[clean.length>=6?clean:ll],area:ringArea(clean.length>=6?clean:ll),name:''};
+  }
+  return null;
+}
+function areaPickAt(wx,wy){
+  const r=areaWhole?areaObjectAt(wx,wy):(areaFaceAt(wx,wy)||areaObjectAt(wx,wy));
+  if(!r){ areaSel=false; updateAreaBar(); areaSel=null; redraw(); try{ navigator.vibrate&&navigator.vibrate([20,40,20]); }catch(e){} return; }
+  const outer=r.rings[0]; r.per=pathLen(outer,true); r.n=outer.length/2; r.at=[wx,wy];
+  areaSel=r; updateAreaBar(); redraw(); try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
+}
+function drawAreaSel(){
+  if(!areaMode||!areaSel) return;
+  const R=areaSel.rings.map(toM), outer=R[0], np=outer.length/2;
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath(); for(const m of R) trace(m,true); ctx.fillStyle='rgba(255,109,0,.32)'; ctx.fill('evenodd');
+  ctx.beginPath(); for(const m of R) trace(m,true); ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.32)';ctx.stroke(); ctx.lineWidth=3.4;ctx.strokeStyle='#ff6d00';ctx.stroke();
+  if(np<=400) for(let i=0;i<outer.length;i+=2){ const [x,y]=pxOf(outer[i],outer[i+1]); ctx.beginPath();ctx.arc(x,y,4.5,0,2*PI);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#ff6d00';ctx.stroke(); }
+  ctx.restore();
+  /* chữ theo màn hình: chiều dài từng cạnh dọc theo cạnh, diện tích ở giữa */
+  ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.lineJoin='round';
+  ctx.font='700 '+mLabelPx+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  areaSel.rings.forEach((ll,ri)=>{ const m=R[ri], n=m.length/2, SP=[]; for(let i=0;i<m.length;i+=2) SP.push(rotateXY(...pxOf(m[i],m[i+1])));
+    for(let i=0;i<n;i++){ const j=(i+1)%n, [x1,y1]=SP[i],[x2,y2]=SP[j], L2=Math.hypot(x2-x1,y2-y1);
+      if(L2<40||Math.max(x1,x2)<-50||Math.min(x1,x2)>W+50||Math.max(y1,y2)<-50||Math.min(y1,y2)>H+50) continue;
+      const t=fmtLen(hav(ll[2*i],ll[2*i+1],ll[2*j],ll[2*j+1])); if(ctx.measureText(t).width+12>L2) continue;
+      let a=Math.atan2(y2-y1,x2-x1); if(a>PI/2)a-=PI; if(a<-PI/2)a+=PI;
+      ctx.save();ctx.translate((x1+x2)/2,(y1+y2)/2);ctx.rotate(a);ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(t,0,-5);ctx.fillStyle='#fff';ctx.fillText(t,0,-5);ctx.restore(); } });
+  /* vị trí ghi diện tích: trọng tâm nếu nằm trong vùng, nếu không thì tại điểm chạm */
+  let A=0,gx=0,gy=0; for(let i=0;i<np;i++){ const j=(i+1)%np,x1=outer[2*i],y1=outer[2*i+1],x2=outer[2*j],y2=outer[2*j+1],c=x1*y2-x2*y1; A+=c;gx+=(x1+x2)*c;gy+=(y1+y2)*c; }
+  let cm=Math.abs(A)>1e-30?[gx/(3*A),gy/(3*A)]:areaSel.at; if(!pipM(outer,cm[0],cm[1])) cm=areaSel.at;
+  const [cx,cy]=rotateXY(...pxOf(cm[0],cm[1]));
+  const l1='S = '+fmtArea(areaSel.area).split('  (')[0], l2=areaSel.area>=1000?(areaSel.area/10000).toLocaleString('vi-VN',{maximumFractionDigits:4})+' ha':'';
+  ctx.font='800 '+(mLabelPx+2)+'px system-ui,sans-serif';
+  const w=Math.max(ctx.measureText(l1).width,l2?ctx.measureText(l2).width:0)+18, h=l2?(mLabelPx+2)*2.25+8:(mLabelPx+2)*1.25+10;
+  ctx.fillStyle='rgba(190,75,0,.9)';ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(cx-w/2,cy-h/2,w,h,9); else ctx.rect(cx-w/2,cy-h/2,w,h); ctx.fill();
+  ctx.fillStyle='#fff';ctx.textBaseline='middle';
+  if(l2){ ctx.fillText(l1,cx,cy-(mLabelPx+2)*0.6); ctx.font='700 '+mLabelPx+'px system-ui,sans-serif'; ctx.fillText(l2,cx,cy+(mLabelPx+2)*0.62); } else ctx.fillText(l1,cx,cy);
+  ctx.restore();
+}
 $('mAutoClose').onchange=e=>{mAutoClose=!!e.target.checked;updateMeasure();redraw();};
 $('mClose').onclick=closeMeasurePolygon;
 $('mAdd').onclick=addMeasurePoint;
@@ -2498,6 +2685,7 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); if(e.ctrlKey||e.metaKey){ r
 function act(x,y){
   if(drawingTool){if(Math.hypot(x-W/2,y-H/2)<44)pushDrawPoint();return;}
   if(measuring){ if(Math.hypot(x-W/2,y-H/2)<44) addMeasurePoint(); return; } /* Chạm gần dấu + giữa màn hình để đặt điểm */
+  if(areaMode){ const [wx,wy]=s2w(x,y); areaPickAt(wx,wy); return; }
   if(svMode){ const [wx,wy]=s2w(x,y); pin={lat:LAT(wy),lon:LON(wx)}; redraw(); openStreetView(pin.lat,pin.lon); return; }
   if(fs) return;
   const pl=hitPlace(x,y); if(pl){ showPlace(pl); return; }
@@ -2506,7 +2694,7 @@ function act(x,y){
   else { const [wx,wy]=s2w(x,y); showPin(LAT(wy),LON(wx)); }
 }
 function onTap(x,y){
-  if(measuring||drawingTool){ act(x,y); return; }
+  if(measuring||drawingTool||areaMode){ act(x,y); return; }
   const now=performance.now();
   if(now-lastTap.t<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){
     clearTimeout(tapTimer); lastTap.t=0; zoomAt(x,y,view.z+1); return;
@@ -2797,7 +2985,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.23';
+const APP_VER='5.24';
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
