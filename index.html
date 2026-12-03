@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.27 Đo thửa đất, vùng kín)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.27: nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.29 Sửa hình đã vẽ: di chuyển, kích thước, xóa)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -130,6 +130,33 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #coordBox,#dCoordBox{font:600 12px/1.45 ui-monospace,monospace;white-space:pre-line;overflow-wrap:anywhere}
 #coordBox{border-top:1px solid #b58c2e;padding-top:4px;margin-top:4px}
 #dCoordBox{border-top:1px solid #ffffff66;padding-top:4px;margin-top:4px}
+/* V5.28: khi vẽ: toàn màn hình, chỉ còn thanh vẽ sát đáy; bắt điểm luôn tự động */
+#drawSnapRow[hidden],#dDistRow[hidden]{display:none!important}
+#app.drawFit #top,#app.drawFit #zoom,#app.drawFit #bar,#app.drawFit #sheet,#app.drawFit #empty,#app.drawFit #trackStatus,#app.drawFit #measureMenu{display:none!important}
+#app.drawFit #drawBar{left:0;right:0;bottom:0;border-radius:12px 12px 0 0;padding:6px 8px 7px;max-height:60vh}
+#app.drawFit #dText{font:700 clamp(12.5px,3.5vw,15px)/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app.drawFit #dCoordBox{font:800 clamp(13px,3.9vw,16.5px)/1.2 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;border-top:0;margin-top:2px;padding-top:0}
+#dDistRow{display:flex;gap:6px;align-items:center;margin:6px 0 0}
+#dDistRow label{font-weight:700;white-space:nowrap;font-size:13px}
+#dDistRow input{flex:1;min-width:0;border:1px solid #66d8e0;border-radius:8px;padding:8px;font:700 16px system-ui,sans-serif;background:#fff;color:#14202b;user-select:text;-webkit-user-select:text;touch-action:auto}
+#dDistRow button{flex:none;border:0;border-radius:8px;background:#e9fbfc;color:#005663;font:800 14px system-ui,sans-serif;padding:9px 10px}
+#editBar[hidden],#eInRow[hidden]{display:none!important}
+#editBar{position:absolute;left:0;right:0;bottom:0;z-index:4;background:rgba(12,95,111,.97);color:#fff;border-radius:12px 12px 0 0;padding:6px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0005}
+#eText{font:800 clamp(13px,3.7vw,15.5px)/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eInfo{font:600 clamp(12px,3.4vw,14px)/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;opacity:.95;margin-top:2px;min-height:1.3em}
+#eInRow{display:flex;gap:6px;align-items:center;margin:6px 0 0}
+#eInRow label{font-weight:700;white-space:nowrap;font-size:13px}
+#eInRow input{flex:1;min-width:0;border:1px solid #66d8e0;border-radius:8px;padding:8px;font:700 16px system-ui,sans-serif;background:#fff;color:#14202b;user-select:text;-webkit-user-select:text;touch-action:auto}
+#eInRow button{flex:none;border:0;border-radius:8px;background:#e9fbfc;color:#005663;font:800 14px system-ui,sans-serif;padding:9px 10px}
+.ebtns{display:flex;gap:5px;margin-top:6px}
+.ebtns button{flex:1;min-width:0;border:0;border-radius:9px;background:rgba(255,255,255,.22);color:#fff;font:700 12px/1.15 system-ui,sans-serif;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
+.ebtns button b{font-size:19px;line-height:1}
+.ebtns button.main{background:#fff;color:#995000}
+.ebtns button.del{background:#c62828}
+.ebtns button:disabled{opacity:.4}
+#app.drawFit #toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
+#app.drawFit #drawBar .btns{margin-top:6px}
+#app.drawFit #drawBar .btns button{padding:10px 6px;font-size:14.5px}
 #trackStatus{z-index:4;pointer-events:auto;cursor:pointer;max-width:80vw}
 #empty{position:absolute;left:20px;right:20px;top:34%;background:rgba(255,255,255,.94);border-radius:14px;padding:18px;text-align:center;color:#37474f;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
 #empty button{margin-top:10px;border:0;background:#0277bd;color:#fff;border-radius:10px;padding:10px 22px;font-size:15px}
@@ -341,6 +368,12 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
       <div class="auxActions"><button type="button" id="mAuxUndo">↩ Hoàn tác</button><button type="button" id="mAuxClose">Khép vùng</button><button type="button" id="mAuxReset">Xóa</button><button type="button" id="mAuxExit">✓ Kết thúc</button></div>
     </div>
   </div>
+  <div id="editBar" hidden>
+    <div id="eText">✋ Sửa hình đã vẽ</div>
+    <div id="eInfo">Chạm vào hình đã vẽ để chọn</div>
+    <div id="eInRow" hidden><label id="eInLbl" for="eIn">Khoảng cách</label><input id="eIn" inputmode="decimal" type="text" autocomplete="off" enterkeyhint="done" placeholder="m"><button type="button" id="eInGo">Áp dụng</button></div>
+    <div class="ebtns" id="eBtns"></div>
+  </div>
   <div id="drawBar" hidden>
     <div id="dText">Chữ thập tại tâm là điểm vẽ tiếp theo</div>
     <div id="dCoordBox">VN-2000</div>
@@ -376,7 +409,8 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
         </div>
       </div>
     </div>
-    <div id="drawSnapRow"><label for="drawSnap">Bắt điểm</label><select id="drawSnap"><option value="auto">Tự động</option><option value="nearest">Gần nhất</option><option value="perp">Vuông góc</option><option value="off">Tắt</option></select></div>
+    <div id="dDistRow" hidden><label for="dDist">Khoảng cách</label><input id="dDist" inputmode="decimal" type="text" autocomplete="off" enterkeyhint="done" placeholder="m" aria-label="Khoảng cách đoạn tiếp theo, mét"><button type="button" id="dDistGo">↦ Vẽ đoạn</button></div>
+    <div id="drawSnapRow" hidden><label for="drawSnap">Bắt điểm</label><select id="drawSnap"><option value="auto">Tự động</option><option value="nearest">Gần nhất</option><option value="perp">Vuông góc</option><option value="off">Tắt</option></select></div>
     <div class="btns"><button id="dAdd" class="main">＋ Đặt điểm</button><button id="dUndo">↩</button><button id="dFinish">✔ Hoàn tất</button><button id="dExit">Thoát</button></div>
   </div>
   <div id="sheet" hidden><div class="sh"><b id="shT"></b><button id="shX" aria-label="Đóng">✕</button></div><div id="shB"></div></div>
@@ -469,9 +503,15 @@ function unionBB(a,b){ if(!a) return b; if(!b) return a; return [Math.min(a[0],b
 
 /* ---------- Đo đạc ---------- */
 const R_E=6371008.8;
-function hav(lo1,la1,lo2,la2){ const p1=la1*PI/180,p2=la2*PI/180,dp=p2-p1,dl=(lo2-lo1)*PI/180; const a=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; return 2*R_E*Math.asin(Math.min(1,Math.sqrt(a))); }
+function havS(lo1,la1,lo2,la2){ const p1=la1*PI/180,p2=la2*PI/180,dp=p2-p1,dl=(lo2-lo1)*PI/180; const a=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; return 2*R_E*Math.asin(Math.min(1,Math.sqrt(a))); }
 function pathLen(ll,close){ let s=0; for(let i=2;i<ll.length;i+=2) s+=hav(ll[i-2],ll[i-1],ll[i],ll[i+1]); if(close&&ll.length>=4) s+=hav(ll[ll.length-2],ll[ll.length-1],ll[0],ll[1]); return s; }
-function ringArea(ll){ let s=0; const n=ll.length/2; for(let i=0;i<n;i++){ const j=(i+1)%n; const l1=ll[2*i]*PI/180,l2=ll[2*j]*PI/180,p1=ll[2*i+1]*PI/180,p2=ll[2*j+1]*PI/180; s+=(l2-l1)*(2+Math.sin(p1)+Math.sin(p2)); } return Math.abs(s*R_E*R_E/2); }
+/* V5.28: chiều dài & diện tích tính trên lưới chiếu VN-2000 (khớp số đo trong CAD); ngoài vùng VN thì dùng mặt cầu */
+function inVnGrid(lon,lat){ const o=kttOpt(); return Math.abs(lon-o.lon0)<3.5&&lat>4&&lat<26; }
+function hav(lo1,la1,lo2,la2){ if(!inVnGrid(lo1,la1)) return havS(lo1,la1,lo2,la2); const a=wgsToVn(la1,lo1), b=wgsToVn(la2,lo2); return Math.hypot(b[0]-a[0],b[1]-a[1]); }
+function ringArea(ll){ const n=ll.length>>1; if(n<3) return 0; if(!inVnGrid(ll[0],ll[1])) return ringAreaS(ll);
+  const v=new Array(n); for(let i=0;i<n;i++) v[i]=wgsToVn(ll[2*i+1],ll[2*i]); const x0=v[0][0], y0=v[0][1]; let s=0;
+  for(let i=0;i<n;i++){ const a=v[i], b=v[(i+1)%n]; s+=(a[0]-x0)*(b[1]-y0)-(b[0]-x0)*(a[1]-y0); } return Math.abs(s)/2; }
+function ringAreaS(ll){ let s=0; const n=ll.length/2; for(let i=0;i<n;i++){ const j=(i+1)%n; const l1=ll[2*i]*PI/180,l2=ll[2*j]*PI/180,p1=ll[2*i+1]*PI/180,p2=ll[2*j+1]*PI/180; s+=(l2-l1)*(2+Math.sin(p1)+Math.sin(p2)); } return Math.abs(s*R_E*R_E/2); }
 const fmtLen=m=>m.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
 const fmtArea=a=>a.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+' m²  ('+(a/10000).toLocaleString('vi-VN',{minimumFractionDigits:4,maximumFractionDigits:4})+' ha)';
 const fmtCoord=(lat,lon)=>lat.toFixed(6)+', '+lon.toFixed(6);
@@ -1388,12 +1428,12 @@ function drawSelected(){
 let snapMemo={t:0,key:'',result:null};
 let snapMode='auto';
 function measureSnap(force=false){
-  const active=measuring||!!drawingTool;
+  const active=measuring||!!drawingTool||(editMode&&!!editOp);
   const mode=measuring?'hybrid':snapMode;
   if(!active||mode==='off') return null;
-  const anchor=drawingTool?drawPts.at(-1):(mpts.length>=2?[mpts.at(-2),mpts.at(-1)]:null);
+  const anchor=drawingTool?drawPts.at(-1):editMode?null:(mpts.length>=2?[mpts.at(-2),mpts.at(-1)]:null);
   const anchorKey=anchor?anchor.map(v=>v.toFixed(8)).join(','):'';
-  const key=[view.cx,view.cy,view.z,view.rot,L.ln.length,L.pg.length,L.pt.length,drawShapes.length,drawPts.length,mode,anchorKey].join('/');
+  const key=[view.cx,view.cy,view.z,view.rot,L.ln.length,L.pg.length,L.pt.length,drawShapes.length,drawPts.length,mode,anchorKey,editMode?editOp+':'+editSel:''].join('/');
   if(!force&&snapMemo.key===key) return snapMemo.result;
   const radius=(mode==='perp'||mode==='hybrid')?32:22, S=SC(), segs=[];
   const CX=W/2,CY=H/2; let inter=null,vertex=null,point=null,nearest=null,perp=null;
@@ -1690,7 +1730,7 @@ function draw(){
     if(labelsOn&&b.lbl) drawTileLayer(b.lbl,false,0);
   }
   if(svMode) drawTileLayer(SV_LAYER,false,0);
-  drawOverlays(); drawVectorLayer(); drawPoints(); drawSelected(); drawSketch(); drawTrack(); drawMeasure(); drawAreaSel(); if(measuring) updateMeasure(); if(drawingTool) updateDrawingBar(); drawPlaces(); drawPin(); drawGPS(); ctx.restore(); drawScale();
+  drawOverlays(); drawVectorLayer(); drawPoints(); drawSelected(); drawSketch(); drawEditOverlay(); drawTrack(); drawMeasure(); drawAreaSel(); if(measuring) updateMeasure(); if(drawingTool) updateDrawingBar(); if(editMode) updateEditBar(); drawPlaces(); drawPin(); drawGPS(); ctx.restore(); drawScale();
 }
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,3);
@@ -2041,6 +2081,7 @@ function updateDrawingBar(){
   if(!drawingTool)return;
   const circle=drawingTool==='circle';
   $('circleControls').hidden=!circle;
+  $('dDistRow').hidden=!(drawingTool==='line'||drawingTool==='hatch');
   $('dCoordBox').hidden=circle;
   if(circle){
     const placed=drawPts.length>=1;
@@ -2064,20 +2105,27 @@ function updateDrawingBar(){
     return;
   }
   $('dAdd').textContent='＋ Đặt điểm';$('dFinish').disabled=false;
+  $('dDistRow').hidden=!(drawingTool==='line'||drawingTool==='hatch');
   const names={line:'Đường thẳng / polyline',arc:'Cung tròn (3 điểm)',hatch:'Hatch vùng kín'};
   const sn=measureSnap(),c=sn?[sn.lon,sn.lat]:[LON(view.cx),LAT(view.cy)],vn=wgsToVn(c[1],c[0]);
   const endTxt=drawingTool==='arc'?' (đầu → qua → cuối)':drawingTool==='hatch'?' (ít nhất 3 đỉnh rồi Hoàn tất)':'';
-  $('dText').textContent=names[drawingTool]+endTxt+' · '+drawPts.length+' điểm đã đặt';
-  $('dCoordBox').textContent='X: '+vn[0].toFixed(3)+' m   Y: '+vn[1].toFixed(3)+' m\nVN-2000 '+crsLabel()+(sn?' · Bắt '+sn.type:' · tâm chữ thập');
+  let segTxt='';
+  if(drawPts.length&&drawingTool!=='arc'){ let tot=0; for(let i=1;i<drawPts.length;i++) tot+=hav(...drawPts[i-1],...drawPts[i]); const seg=hav(...drawPts.at(-1),...c); segTxt=' · Đoạn '+fmtLen(seg)+' · Tổng '+fmtLen(tot+seg); }
+  $('dText').textContent=({line:'Đường thẳng',arc:'Cung 3 điểm',hatch:'Hatch'})[drawingTool]+' · '+drawPts.length+' điểm'+segTxt+(sn?' · Bắt '+sn.type:'');
+  $('dCoordBox').textContent='X '+vn[0].toFixed(3)+'   Y '+vn[1].toFixed(3);
   $('dFinish').textContent=drawingTool==='hatch'?'▧ Khép Hatch':'✔ Hoàn tất';
 }
 function setDrawTool(tool){
   if(tool&&measuring)setMeasure(false);
   if(tool&&!['line','arc','circle','hatch'].includes(tool))return;
+  if(tool&&typeof areaMode!=='undefined'&&areaMode)setAreaMode(false);
+  if(tool&&editMode)setEditMode(false);
   drawingTool=tool;drawPts=[];snapMemo.key='';
   $('circleCenterInputs').hidden=true;$('circleDiameterInputs').hidden=true;
   $('drawBar').hidden=!tool;$('bDraw').classList.toggle('on',!!tool);
-  if(tool){closeSheet();updateDrawingBar();}
+  $('app').classList.toggle('drawFit',!!tool);
+  if(tool){syncSnapMode('auto');closeSheet();enterMeasureFS();updateDrawingBar();}
+  else{$('dDist').value='';$('dDist').blur();}
   positionTrackStatus();redraw();
 }
 function pushDrawPoint(){
@@ -2139,6 +2187,157 @@ function hatchFromKmlAtCenter(){
   if(pts.length<3)return;
   drawShapes.push({kind:'hatch',pts,name:'Hatch '+(drawShapes.length+1),t:Date.now()});persistDrawing();snapMemo.key='';redraw();toast('Đã hatch vùng kín KML tại tâm');
 }
+/* ===== V5.29: chọn, xóa, di chuyển, thay đổi kích thước hình đã vẽ ===== */
+var editMode=false, editSel=-1, editOp=null, editBase=null, editGrip=null, editVN=null, editUndo=[];
+const EDIT_KIND={line:'Đường',arc:'Cung',circle:'Tròn',hatch:'Hatch'};
+const toVN=p=>wgsToVn(p[1],p[0]);
+const fromVN=(n,e)=>{ const [lat,lon]=vnToWgs(n,e); return [lon,lat]; };
+const fmtA=a=>a.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+' m²';
+function editNum(v){ return circleNumber(String(v||'').replace(/^[x×*]/i,'')); }
+function shapeLen(sh){ let s=0; for(let i=1;i<sh.pts.length;i++) s+=hav(...sh.pts[i-1],...sh.pts[i]); return s; }
+function shapeCircle(sh){ const v=sh.pts.map(toVN); let n=0,e=0; v.forEach(q=>{n+=q[0];e+=q[1];}); n/=v.length; e/=v.length; let r=0; v.forEach(q=>r+=Math.hypot(q[0]-n,q[1]-e)); return {n,e,r:r/v.length}; }
+function shapeCenterVN(sh){
+  if(sh.kind==='circle'){ const c=shapeCircle(sh); return [c.n,c.e]; }
+  const v=sh.pts.map(toVN);
+  if(sh.kind==='hatch'&&v.length>=3){ let a=0,cn=0,ce=0; for(let i=0;i<v.length;i++){ const p=v[i],q=v[(i+1)%v.length],k=p[1]*q[0]-q[1]*p[0]; a+=k; ce+=(p[1]+q[1])*k; cn+=(p[0]+q[0])*k; } if(Math.abs(a)>1e-9) return [cn/(3*a),ce/(3*a)]; }
+  let n0=Infinity,n1=-Infinity,e0=Infinity,e1=-Infinity; v.forEach(([n,e])=>{n0=Math.min(n0,n);n1=Math.max(n1,n);e0=Math.min(e0,e);e1=Math.max(e1,e);}); return [(n0+n1)/2,(e0+e1)/2];
+}
+function shapeInfo(sh){
+  if(sh.kind==='circle'){ const r=shapeCircle(sh).r; return 'Đường kính '+fmtLen(2*r)+' · DT '+fmtA(Math.PI*r*r); }
+  if(sh.kind==='hatch') return 'DT '+fmtA(ringArea(sh.pts.flat()))+' · Chu vi '+fmtLen(pathLen(sh.pts.flat(),true));
+  return 'Dài '+fmtLen(shapeLen(sh))+' · '+sh.pts.length+' điểm';
+}
+/* kích thước dùng khi nhập số: tròn = đường kính, đường/cung = chiều dài, hatch = diện tích */
+function shapeSize(sh){ if(sh.kind==='circle') return 2*shapeCircle(sh).r; if(sh.kind==='hatch') return ringArea(sh.pts.flat()); return shapeLen(sh); }
+function editCursor(){ const sn=measureSnap(true); return {p:sn?[sn.lon,sn.lat]:[LON(view.cx),LAT(view.cy)],sn}; }
+function editPush(){ editUndo.push(JSON.stringify(drawShapes)); if(editUndo.length>40) editUndo.shift(); }
+function editCommit(msg){ persistDrawing(); snapMemo.key=''; if(msg) toast(msg); updateEditBar(); redraw(); }
+function setEditMode(on,idx){
+  if(on){
+    if(drawingTool) setDrawTool(null);
+    if(measuring) setMeasure(false);
+    if(typeof areaMode!=='undefined'&&areaMode) setAreaMode(false);
+    if(!drawVisible){ drawVisible=true; persistDrawing(); }
+    editMode=true; editSel=(idx>=0&&idx<drawShapes.length)?idx:-1; editOp=null; editBase=null;
+    closeSheet(); $('app').classList.add('drawFit'); $('editBar').hidden=false; $('bDraw').classList.add('on'); enterMeasureFS();
+  }else{
+    editMode=false; editSel=-1; editOp=null; editBase=null; editVN=null; $('eIn').blur();
+    $('editBar').hidden=true; $('app').classList.remove('drawFit'); $('bDraw').classList.remove('on');
+  }
+  snapMemo.key=''; updateEditBar(); redraw();
+}
+/* chạm chọn hình: khoảng cách tới nét (px), bên trong hatch/tròn cũng tính khi đang sửa */
+function drawHitAt(sx,sy,maxPx,inside){
+  if(!drawVisible) return -1;
+  const [ux,uy]=unrotate(sx,sy); let best=-1, bd=maxPx;
+  drawShapes.forEach((sh,i)=>{
+    const xy=sh.pts.map(p=>pxOf(MX(p[0]),MY(p[1]))), close=sh.kind==='hatch'||sh.kind==='circle', n=xy.length;
+    let d=Infinity;
+    for(let k=0;k<(close?n:n-1);k++){ const [x1,y1]=xy[k],[x2,y2]=xy[(k+1)%n],dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy; const t=L2?Math.max(0,Math.min(1,((ux-x1)*dx+(uy-y1)*dy)/L2)):0; d=Math.min(d,Math.hypot(ux-(x1+t*dx),uy-(y1+t*dy))); }
+    if(inside&&close&&d>maxPx*0.6){ let c=false; for(let a=0,b=n-1;a<n;b=a++){ const [xa,ya]=xy[a],[xb,yb]=xy[b]; if((ya>uy)!==(yb>uy)&&ux<(xb-xa)*(uy-ya)/(yb-ya)+xa) c=!c; } if(c) d=maxPx*0.6; }
+    if(d<=bd){ bd=d; best=i; }
+  });
+  return best;
+}
+function editStart(op){
+  const sh=drawShapes[editSel]; if(!sh) return;
+  editOp=op; editVN=sh.pts.map(toVN);
+  const c=shapeCenterVN(sh);
+  if(op==='move-base'){ const [lon,lat]=fromVN(c[0],c[1]).map(Number); view.cx=MX(lon); view.cy=MY(lat); editBase=null; }
+  if(op==='scale'){
+    /* tâm co giãn: tâm hình (tròn, hatch) hoặc điểm đầu (đường, cung); điểm nắm: mép tròn / điểm cuối / đỉnh xa nhất */
+    let base=c, grip;
+    if(sh.kind==='line'||sh.kind==='arc'){ base=editVN[0]; grip=editVN.at(-1); }
+    else if(sh.kind==='circle'){ grip=editVN[0]; }
+    else { grip=editVN.reduce((g,q)=>Math.hypot(q[0]-c[0],q[1]-c[1])>Math.hypot(g[0]-c[0],g[1]-c[1])?q:g,editVN[0]); }
+    editBase=base; editGrip=grip; const [lon,lat]=fromVN(grip[0],grip[1]); view.cx=MX(lon); view.cy=MY(lat);
+    $('eIn').value='';
+  }
+  if(op==='move-dest'){ $('eIn').value=''; }
+  snapMemo.key=''; updateEditBar(); redraw();
+}
+function editCancel(){ editOp=null; editBase=null; editVN=null; $('eIn').blur(); snapMemo.key=''; updateEditBar(); redraw(); }
+/* tính bản xem trước theo vị trí chữ thập */
+function editPreview(){
+  const sh=drawShapes[editSel]; if(!sh||!editVN) return null;
+  const {p}=editCursor(), cv=toVN(p);
+  if(editOp==='move-dest'&&editBase){ const dn=cv[0]-editBase[0], de=cv[1]-editBase[1]; return {dn,de,pts:editVN.map(([n,e])=>fromVN(n+dn,e+de))}; }
+  if(editOp==='scale'&&editBase){ const r0=Math.hypot(editGrip[0]-editBase[0],editGrip[1]-editBase[1]), r1=Math.hypot(cv[0]-editBase[0],cv[1]-editBase[1]); const k=r0>1e-6?r1/r0:1; return {k,pts:editScalePts(k)}; }
+  return null;
+}
+function editScalePts(k){ const [n0,e0]=editBase; return editVN.map(([n,e])=>fromVN(n0+(n-n0)*k,e0+(e-e0)*k)); }
+function editApplyPts(pts,msg){ const sh=drawShapes[editSel]; if(!sh) return; editPush(); sh.pts=pts; editOp=null; editBase=null; editVN=null; $('eIn').value=''; $('eIn').blur(); editCommit(msg); }
+function editMain(){
+  const sh=drawShapes[editSel];
+  if(editOp==='move-base'){ const {p}=editCursor(); editBase=toVN(p); editVN=sh.pts.map(toVN); editOp='move-dest'; snapMemo.key=''; updateEditBar(); redraw(); return; }
+  if(editOp==='move-dest'){ const pv=editPreview(); if(!pv) return; if(Math.hypot(pv.dn,pv.de)<0.005){ toast('Kéo bản đồ để dấu + tới vị trí mới'); return; } editApplyPts(pv.pts,'Đã di chuyển '+sh.name+' '+fmtLen(Math.hypot(pv.dn,pv.de))); return; }
+  if(editOp==='scale'){ const pv=editPreview(); if(!pv) return; if(!(pv.k>0.01&&pv.k<100)){ toast('Tỉ lệ không hợp lệ, hãy kéo dấu + ra xa tâm co giãn'); return; } editApplyPts(pv.pts,'Đã đổi kích thước '+sh.name+' ×'+pv.k.toLocaleString('vi-VN',{maximumFractionDigits:3})); }
+}
+function editInput(){
+  const sh=drawShapes[editSel]; if(!sh) return;
+  const raw=String($('eIn').value).trim(), v=editNum(raw);
+  if(!(v>0)){ toast('Nhập số lớn hơn 0'); $('eIn').focus(); return; }
+  if(editOp==='move-dest'){
+    const {p}=editCursor(), cv=toVN(p), dn=cv[0]-editBase[0], de=cv[1]-editBase[1], L=Math.hypot(dn,de);
+    if(L<0.05){ toast('Kéo dấu + theo hướng cần dời rồi nhập khoảng cách'); return; }
+    editApplyPts(editVN.map(([n,e])=>fromVN(n+dn/L*v,e+de/L*v)),'Đã dời '+sh.name+' '+fmtLen(v)); return;
+  }
+  if(editOp==='scale'){
+    const isFactor=/^[x×*]/i.test(raw), cur=shapeSize(sh);
+    const k=isFactor?v:(sh.kind==='hatch'?Math.sqrt(v/cur):v/cur);
+    if(!(k>0.001&&k<1000)){ toast('Kích thước mới không hợp lệ'); return; }
+    editApplyPts(editScalePts(k),'Đã đổi kích thước '+sh.name);
+  }
+}
+function editDelete(){ const sh=drawShapes[editSel]; if(!sh) return; editPush(); drawShapes.splice(editSel,1); editSel=-1; editOp=null; editCommit('Đã xóa '+sh.name+' · bấm ↩ để hoàn tác'); }
+function editUndoLast(){ if(!editUndo.length){ toast('Không còn thao tác để hoàn tác'); return; } try{ drawShapes=JSON.parse(editUndo.pop()); }catch(_){ return; } if(editSel>=drawShapes.length) editSel=-1; editOp=null; editBase=null; editVN=null; editCommit('Đã hoàn tác'); }
+function eBtn(icon,text,fn,cls,dis){ const b=document.createElement('button'); b.type='button'; if(cls) b.className=cls; b.disabled=!!dis; b.innerHTML='<b>'+icon+'</b>'+text; b.onclick=fn; return b; }
+let eBtnKey='';
+function updateEditBar(){
+  if(!editMode) return;
+  const sh=drawShapes[editSel], box=$('eBtns'), row=$('eInRow');
+  let title='✋ Sửa hình đã vẽ · '+drawShapes.length+' hình', info='Chạm vào hình đã vẽ (màu vàng) để chọn';
+  if(sh){ title='✋ '+sh.name+' · '+shapeInfo(sh); info='Chọn thao tác: di chuyển, đổi kích thước hoặc xóa'; }
+  let inLbl='', inPh='';
+  if(sh&&editOp==='move-base'){ const {sn}=editCursor(); info='Bước 1/2 · Đưa dấu + tới điểm gốc'+(sn?' (bắt '+sn.type+')':'')+' rồi bấm 📍'; }
+  if(sh&&editOp==='move-dest'){ const pv=editPreview(), {sn}=editCursor(); if(pv) info='Bước 2/2 · ΔX '+pv.dn.toFixed(2)+' ΔY '+pv.de.toFixed(2)+' · dời '+fmtLen(Math.hypot(pv.dn,pv.de))+(sn?' · bắt '+sn.type:''); inLbl='Khoảng cách'; inPh='m, theo hướng dấu +'; }
+  if(sh&&editOp==='scale'){ const pv=editPreview(), cur=shapeSize(sh), what=sh.kind==='circle'?'Đ.kính':sh.kind==='hatch'?'DT':'Dài';
+    if(pv){ const nv=sh.kind==='hatch'?cur*pv.k*pv.k:cur*pv.k; info='Kéo dấu + để co giãn · ×'+pv.k.toLocaleString('vi-VN',{maximumFractionDigits:3})+' · '+what+' '+(sh.kind==='hatch'?fmtA(nv):fmtLen(nv)); }
+    inLbl=sh.kind==='circle'?'Đường kính mới':sh.kind==='hatch'?'Diện tích mới':'Chiều dài mới'; inPh=(sh.kind==='hatch'?'m²':'m')+' hoặc x1,5'; }
+  $('eText').textContent=title; $('eInfo').textContent=info;
+  row.hidden=!inLbl; if(inLbl){ $('eInLbl').textContent=inLbl; $('eIn').placeholder=inPh; }
+  const key=[editSel,editOp,!!sh,editUndo.length>0].join('|'); if(key===eBtnKey) return; eBtnKey=key; box.textContent='';
+  if(sh&&editOp==='move-base') box.append(eBtn('📍','Điểm gốc',editMain,'main'),eBtn('✖','Hủy',editCancel));
+  else if(sh&&editOp==='move-dest') box.append(eBtn('✔','Đặt tại +',editMain,'main'),eBtn('↺','Đổi điểm gốc',()=>editStart('move-base')),eBtn('✖','Hủy',editCancel));
+  else if(sh&&editOp==='scale') box.append(eBtn('✔','Áp dụng',editMain,'main'),eBtn('✖','Hủy',editCancel));
+  else box.append(eBtn('✥','Di chuyển',()=>editStart('move-base'),'',!sh),eBtn('⤢','Kích thước',()=>editStart('scale'),'',!sh),eBtn('🗑','Xóa',editDelete,'del',!sh),eBtn('↩','Hoàn tác',editUndoLast,'',!editUndo.length),eBtn('✔','Xong',()=>setEditMode(false),'main'));
+}
+function drawEditOverlay(){
+  if(!editMode) return;
+  const sh=drawShapes[editSel]; if(!sh) return;
+  ctx.save(); ctx.lineJoin='round'; ctx.lineCap='round';
+  const close=sh.kind==='hatch'||sh.kind==='circle';
+  if(editOp==='move-dest'||editOp==='scale'){
+    const pv=editPreview();
+    joinShapeLine(sh.pts,close); ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.setLineDash([4,5]); ctx.stroke(); ctx.setLineDash([]);
+    if(pv){ if(sh.kind==='hatch') hatchPaint(pv.pts); joinShapeLine(pv.pts,close); ctx.lineWidth=7; ctx.strokeStyle='rgba(0,229,255,.28)'; ctx.stroke(); ctx.lineWidth=3; ctx.strokeStyle='#00e5ff'; ctx.stroke(); }
+    if(editBase){ const b=fromVN(editBase[0],editBase[1]), [bx,by]=pxOf(MX(b[0]),MY(b[1])), {p}=editCursor(), [cx,cy]=pxOf(MX(p[0]),MY(p[1]));
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(cx,cy); ctx.lineWidth=1.5; ctx.strokeStyle='#fff'; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(bx,by,5,0,2*PI); ctx.fillStyle='#ff5252'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke(); }
+  }else{
+    joinShapeLine(sh.pts,close); ctx.lineWidth=9; ctx.strokeStyle='rgba(0,229,255,.35)'; ctx.stroke(); ctx.lineWidth=3.2; ctx.strokeStyle='#00e5ff'; ctx.stroke();
+    let grips=sh.pts; if(sh.kind==='circle') grips=[0,24,48,72].map(i=>sh.pts[i]).filter(Boolean); else if(sh.kind==='arc') grips=[sh.pts[0],sh.pts[sh.pts.length>>1],sh.pts.at(-1)]; else if(grips.length>80) grips=[];
+    for(const q of grips){ const [x,y]=pxOf(MX(q[0]),MY(q[1])); ctx.fillStyle='#fff'; ctx.fillRect(x-4.5,y-4.5,9,9); ctx.lineWidth=2; ctx.strokeStyle='#00838f'; ctx.strokeRect(x-4.5,y-4.5,9,9); }
+    const c=shapeCenterVN(sh), cc=fromVN(c[0],c[1]), [x,y]=pxOf(MX(cc[0]),MY(cc[1]));
+    ctx.beginPath(); ctx.moveTo(x-7,y); ctx.lineTo(x+7,y); ctx.moveTo(x,y-7); ctx.lineTo(x,y+7); ctx.lineWidth=2; ctx.strokeStyle='#00e5ff'; ctx.stroke();
+  }
+  if(editOp){ const {p,sn}=editCursor(), [x,y]=pxOf(MX(p[0]),MY(p[1]));
+    ctx.beginPath(); ctx.moveTo(x-11,y); ctx.lineTo(x+11,y); ctx.moveTo(x,y-11); ctx.lineTo(x,y+11); ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke(); ctx.lineWidth=1.4; ctx.strokeStyle=sn?'#00e5ff':'#ffca28'; ctx.stroke();
+    if(sn){ ctx.beginPath(); ctx.arc(x,y,8,0,2*PI); ctx.lineWidth=2; ctx.strokeStyle='#00e5ff'; ctx.stroke(); } }
+  ctx.restore();
+}
+$('eInGo').onclick=editInput;
+$('eIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); editInput(); } });
 function showDrawPanel(){
   if(drawingTool)setDrawTool(null);
   openSheet('Công cụ vẽ CAD',b=>{
@@ -2146,14 +2345,32 @@ function showDrawPanel(){
     const bs=el('div',{class:'btns'});
     [['line','／ Đường thẳng'],['arc','⌒ Cung tròn (3 điểm)'],['circle','◯ Đường tròn'],['hatch','▧ Hatch vùng kín']].forEach(([m,t])=>bs.append(el('button',{text:t,onclick:()=>setDrawTool(m)})));
     b.append(bs);
+    b.append(el('div',{class:'btns'},el('button',{text:'✋ Chọn · di chuyển · đổi kích thước · xóa hình đã vẽ ('+drawShapes.length+')',onclick:()=>{ if(!drawShapes.length){toast('Chưa có hình vẽ nào');return;} setEditMode(true,-1); }})));
     b.append(el('div',{class:'btns'},el('button',{class:'gray',text:'▧ Hatch đa giác KML tại tâm',onclick:()=>{hatchFromKmlAtCenter();refresh();}})));
     b.append(el('div',{class:'row'},el('label',{},el('input',{type:'checkbox',checked:drawVisible,onchange:e=>{drawVisible=e.target.checked;persistDrawing();redraw();}}),el('span',{text:'Hiện lớp bản vẽ chưa lưu ('+drawShapes.length+' hình)'}))));
     b.append(el('div',{class:'btns'},el('button',{text:'💾 Lưu vào Dự án KMZ',onclick:saveDrawingKMZ}),el('button',{class:'gray',text:'↩ Xóa hình cuối',onclick:()=>{drawShapes.pop();persistDrawing();refresh();redraw();}}),el('button',{class:'del',text:'🗑 Xóa bản vẽ tạm',onclick:()=>{if(!drawShapes.length)return;if(confirm('Xóa tất cả '+drawShapes.length+' hình chưa lưu?')){drawShapes=[];persistDrawing();refresh();redraw();}}})));
-    b.append(el('div',{class:'cnt',text:'Chế độ vuông góc: đặt ít nhất một điểm đầu, sau đó kéo tâm đến chân vuông góc trên đoạn KML. Chế độ gần nhất: chiếu tâm chữ thập lên đoạn gần nhất. Các đường trên ảnh vệ tinh chỉ là ảnh raster nên không thể bắt hình học cho tới khi được số hóa.'}));
+    b.append(el('div',{class:'cnt',text:'Bắt điểm luôn tự động: giao, đỉnh, tâm tròn, chân vuông góc, gần nhất. Chạm vào một hình đã vẽ (màu vàng) để di chuyển, đổi kích thước hoặc xóa. Các đường trên ảnh vệ tinh chỉ là ảnh raster nên không thể bắt hình học cho tới khi được số hóa.'}));
   });
 }
-$('bDraw').onclick=()=>{if(measuring)setMeasure(false);if(curTitle==='Công cụ vẽ CAD'&&!$('sheet').hidden)closeSheet();else showDrawPanel();};
+$('bDraw').onclick=()=>{if(editMode){setEditMode(false);return;}if(measuring)setMeasure(false);if(curTitle==='Công cụ vẽ CAD'&&!$('sheet').hidden)closeSheet();else showDrawPanel();};
 $('dAdd').onclick=pushDrawPoint;
+function drawByDistance(){
+  if(!(drawingTool==='line'||drawingTool==='hatch')) return;
+  const inp=$('dDist'), d=parseFloat(String(inp.value).replace(/\s/g,'').replace(',','.'));
+  if(!drawPts.length){ toast('Đặt điểm đầu trước, rồi hướng chữ thập theo hướng cần vẽ và nhập khoảng cách'); return; }
+  if(!(d>0&&d<100000)){ toast('Nhập khoảng cách lớn hơn 0 (mét)'); inp.focus(); return; }
+  const sn=measureSnap(true), c=sn?[sn.lon,sn.lat]:[LON(view.cx),LAT(view.cy)], a=drawPts.at(-1);
+  const [n0,e0]=wgsToVn(a[1],a[0]), [n1,e1]=wgsToVn(c[1],c[0]), L=Math.hypot(n1-n0,e1-e0);
+  if(L<0.05){ toast('Di chuyển chữ thập ra khỏi điểm cuối để chọn hướng vẽ'); return; }
+  const [lat,lon]=vnToWgs(n0+(n1-n0)/L*d, e0+(e1-e0)/L*d);
+  drawPts.push([lon,lat]); snapMemo.key='';
+  inp.placeholder=String(d).replace('.',',')+' m'; inp.value=''; inp.blur();
+  /* đưa chữ thập tới điểm mới để vẽ tiếp */
+  view.cx=MX(lon); view.cy=MY(lat); updateDrawingBar(); redraw();
+  toast('Đã vẽ đoạn '+fmtLen(d));
+}
+$('dDistGo').onclick=drawByDistance;
+$('dDist').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); drawByDistance(); } });
 $('circleCoordToggle').onclick=()=>{
   const panel=$('circleCenterInputs'),opening=panel.hidden;panel.hidden=!opening;
   if(opening){const c=circleCursor(),vn=wgsToVn(c[1],c[0]);$('circleXInput').value=vn[0].toFixed(3);$('circleYInput').value=vn[1].toFixed(3);$('circleXInput').focus();}
@@ -2251,6 +2468,7 @@ function enterMeasureFS(){
 function exitMeasureFS(){ setTimeout(resize,80); }
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) measureFS=false; setTimeout(()=>{ resize(); if(typeof positionTrackStatus==='function') positionTrackStatus(); },60); });
 function setMeasure(on){
+  if(on&&editMode)setEditMode(false);
   if(on&&drawingTool)setDrawTool(null);
   if(on&&typeof areaMode!=='undefined'&&areaMode)setAreaMode(false);
   measuring=on;$('measureBar').hidden=!on;$('bMeasure').classList.toggle('on',on);
@@ -2287,7 +2505,7 @@ document.addEventListener('pointerdown',e=>{ const m=$('measureMenu'); if(!m.hid
 let areaMode=false, areaKind='parcel', areaSel=null;
 function setAreaMode(on,kind){
   if(kind) areaKind=kind;
-  if(on){ if(measuring) setMeasure(false); if(drawingTool) setDrawTool(null); closeSheet(); }
+  if(on){ if(editMode) setEditMode(false); if(measuring) setMeasure(false); if(drawingTool) setDrawTool(null); closeSheet(); }
   areaMode=on; areaSel=null; $('areaBar').hidden=!on; $('bMeasure').classList.toggle('on',on);
   $('app').classList.toggle('areaFit',on);
   if(on){ enterMeasureFS(); updateAreaBar(); }
@@ -2530,7 +2748,7 @@ function drawTrack(){
   ctx.strokeStyle='#00e5ff';ctx.lineWidth=3;ctx.stroke();
   ctx.restore();
 }
-function trackLength(){ let m=0; for(let i=1;i<trackPoints.length;i++) m+=hav(trackPoints[i-1].lon,trackPoints[i-1].lat,trackPoints[i].lon,trackPoints[i].lat); return m; }
+function trackLength(){ let m=0; for(let i=1;i<trackPoints.length;i++) m+=havS(trackPoints[i-1].lon,trackPoints[i-1].lat,trackPoints[i].lon,trackPoints[i].lat); return m; }
 function trackSample(p){
   if(!trackRecording||trackPaused) return;
   const {latitude:lat,longitude:lon,accuracy:acc}=p.coords;
@@ -2668,7 +2886,7 @@ cv.addEventListener('pointerdown',e=>{
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){ moved=false; holdFired=false; sx0=e.clientX; sy0=e.clientY;
-    cancelHold(); if(!measuring&&!drawingTool) holdTimer=setTimeout(()=>{holdTimer=null;if(ptrs.size===1&&!moved){holdFired=true;clearTimeout(tapTimer);longPressMenu(sx0,sy0);}},650);
+    cancelHold(); if(!measuring&&!drawingTool&&!editMode) holdTimer=setTimeout(()=>{holdTimer=null;if(ptrs.size===1&&!moved){holdFired=true;clearTimeout(tapTimer);longPressMenu(sx0,sy0);}},650);
   }else{ cancelHold(); moved=true; if(ptrs.size===2) startPinch(); }
 });
 cv.addEventListener('pointermove',e=>{
@@ -2710,18 +2928,20 @@ cv.addEventListener('pointercancel',e=>endPtr(e,true));
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{ e.preventDefault(); if(e.ctrlKey||e.metaKey){ rotateAt(e.clientX,e.clientY,-e.deltaY*0.0035); return; } zoomAt(e.clientX,e.clientY,view.z-e.deltaY*0.0016); },{passive:false});
 function act(x,y){
+  if(editMode){ if(editOp){ if(Math.hypot(x-W/2,y-H/2)<44) editMain(); return; } const i=drawHitAt(x,y,24,true); editSel=i; snapMemo.key=''; updateEditBar(); redraw(); return; }
   if(drawingTool){if(Math.hypot(x-W/2,y-H/2)<44)pushDrawPoint();return;}
   if(measuring){ if(Math.hypot(x-W/2,y-H/2)<44) addMeasurePoint(); return; } /* Chạm gần dấu + giữa màn hình để đặt điểm */
   if(areaMode){ const [wx,wy]=s2w(x,y); areaPickAt(wx,wy); return; }
   if(svMode){ const [wx,wy]=s2w(x,y); pin={lat:LAT(wy),lon:LON(wx)}; redraw(); openStreetView(pin.lat,pin.lon); return; }
   if(fs) return;
+  { const di=drawHitAt(x,y,14,false); if(di>=0){ setEditMode(true,di); return; } }
   const pl=hitPlace(x,y); if(pl){ showPlace(pl); return; }
   const h=hit(x,y);
   if(h) showFeature(h);
   else { const [wx,wy]=s2w(x,y); showPin(LAT(wy),LON(wx)); }
 }
 function onTap(x,y){
-  if(measuring||drawingTool||areaMode){ act(x,y); return; }
+  if(measuring||drawingTool||areaMode||editMode){ act(x,y); return; }
   const now=performance.now();
   if(now-lastTap.t<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){
     clearTimeout(tapTimer); lastTap.t=0; zoomAt(x,y,view.z+1); return;
@@ -3012,7 +3232,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.27';
+const APP_VER='5.29';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
