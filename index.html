@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.29 Sửa hình đã vẽ: di chuyển, kích thước, xóa)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.30 Đè lên hình đã vẽ để xóa, di chuyển, đổi kích thước)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -1903,8 +1903,19 @@ function openNoteEditor(lat,lon,pl=null){
 }
 function longPressMenu(x,y){
   const [wx,wy]=s2w(x,y),lat=LAT(wy),lon=LON(wx);
-  selected=null; pin=null; redraw();
-  openSheet('Chọn thao tác tại vị trí',b=>{
+  selected=null; pin=null;
+  /* V5.30: đè lên hình đã vẽ -> xóa / di chuyển / đổi kích thước */
+  const di=drawHitAt(x,y,28,true), sh=di>=0?drawShapes[di]:null; lpSel=di; redraw();
+  try{ if(sh&&navigator.vibrate) navigator.vibrate(18); }catch(_){}
+  openSheet(sh?'Hình đã vẽ: '+sh.name:'Chọn thao tác tại vị trí',b=>{
+    if(sh){
+      b.append(el('div',{class:'desc',text:shapeInfo(sh)}));
+      b.append(el('div',{class:'btns'},
+        el('button',{class:'del',text:'🗑 Xóa hình',onclick:()=>{ setEditMode(true,di); editDelete(); }}),
+        el('button',{text:'✥ Di chuyển',onclick:()=>{ setEditMode(true,di); editStart('move-base'); }}),
+        el('button',{text:'⤢ Đổi kích thước',onclick:()=>{ setEditMode(true,di); editStart('scale'); }})));
+      { const t=el('div',{class:'cnt',text:'Thao tác tại vị trí này:'}); t.style.marginTop='12px'; b.append(t); }
+    }
     b.append(el('div',{class:'btns'},
       el('button',{text:'📍 Đánh dấu & ghi chú text',onclick:()=>openNoteEditor(lat,lon)}),
       el('button',{text:'🧭 Chỉ đường',onclick:()=>{ window.open(dirUrl(lat,lon),'_blank','noopener,noreferrer'); closeSheet(); }}),
@@ -2188,7 +2199,7 @@ function hatchFromKmlAtCenter(){
   drawShapes.push({kind:'hatch',pts,name:'Hatch '+(drawShapes.length+1),t:Date.now()});persistDrawing();snapMemo.key='';redraw();toast('Đã hatch vùng kín KML tại tâm');
 }
 /* ===== V5.29: chọn, xóa, di chuyển, thay đổi kích thước hình đã vẽ ===== */
-var editMode=false, editSel=-1, editOp=null, editBase=null, editGrip=null, editVN=null, editUndo=[];
+var lpSel=-1, editMode=false, editSel=-1, editOp=null, editBase=null, editGrip=null, editVN=null, editUndo=[];
 const EDIT_KIND={line:'Đường',arc:'Cung',circle:'Tròn',hatch:'Hatch'};
 const toVN=p=>wgsToVn(p[1],p[0]);
 const fromVN=(n,e)=>{ const [lat,lon]=vnToWgs(n,e); return [lon,lat]; };
@@ -2313,7 +2324,9 @@ function updateEditBar(){
   else box.append(eBtn('✥','Di chuyển',()=>editStart('move-base'),'',!sh),eBtn('⤢','Kích thước',()=>editStart('scale'),'',!sh),eBtn('🗑','Xóa',editDelete,'del',!sh),eBtn('↩','Hoàn tác',editUndoLast,'',!editUndo.length),eBtn('✔','Xong',()=>setEditMode(false),'main'));
 }
 function drawEditOverlay(){
-  if(!editMode) return;
+  if(!editMode){ /* đang mở menu đè lên hình: tô sáng hình đó */
+    const sh=drawShapes[lpSel]; if(lpSel<0||!sh||$('sheet').hidden||!String(curTitle||'').startsWith('Hình đã vẽ')){ lpSel=-1; return; }
+    ctx.save(); ctx.lineJoin='round'; joinShapeLine(sh.pts,sh.kind==='hatch'||sh.kind==='circle'); ctx.lineWidth=9; ctx.strokeStyle='rgba(0,229,255,.35)'; ctx.stroke(); ctx.lineWidth=3.2; ctx.strokeStyle='#00e5ff'; ctx.stroke(); ctx.restore(); return; }
   const sh=drawShapes[editSel]; if(!sh) return;
   ctx.save(); ctx.lineJoin='round'; ctx.lineCap='round';
   const close=sh.kind==='hatch'||sh.kind==='circle';
@@ -2934,7 +2947,7 @@ function act(x,y){
   if(areaMode){ const [wx,wy]=s2w(x,y); areaPickAt(wx,wy); return; }
   if(svMode){ const [wx,wy]=s2w(x,y); pin={lat:LAT(wy),lon:LON(wx)}; redraw(); openStreetView(pin.lat,pin.lon); return; }
   if(fs) return;
-  { const di=drawHitAt(x,y,14,false); if(di>=0){ setEditMode(true,di); return; } }
+  { const di=drawHitAt(x,y,20,false); if(di>=0){ setEditMode(true,di); return; } }
   const pl=hitPlace(x,y); if(pl){ showPlace(pl); return; }
   const h=hit(x,y);
   if(h) showFeature(h);
@@ -3232,7 +3245,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.29';
+const APP_VER='5.30';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
