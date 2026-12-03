@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.25 Đo thửa đất, vùng khép kín)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.25: đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.26 Đo vùng kín: nhận đoạn ranh dài)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.26: sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -2345,16 +2345,23 @@ function areaFaceAt(wx,wy,white){
     const addM=(m,closed)=>{ const n=m.length/2; for(let i=0;i<n-1+(closed?1:0);i++){ const j=(i+1)%n;
       const x1=m[2*i],y1=m[2*i+1],x2=m[2*j],y2=m[2*j+1];
       if(Math.max(x1,x2)<win[0]||Math.min(x1,x2)>win[2]||Math.max(y1,y2)<win[1]||Math.min(y1,y2)>win[3]) continue;
-      AX.push((x1-wx)*K);AY.push((wy-y1)*K);BX.push((x2-wx)*K);BY.push((wy-y2)*K); } };
+      /* V5.26: đoạn dài (vài trăm mét, ví dụ ranh GPMB) được cắt theo cửa sổ thay vì bị bỏ qua */
+      let ax=(x1-wx)*K,ay=(wy-y1)*K,bx=(x2-wx)*K,by=(wy-y2)*K,t0=0,t1=1;const dx=bx-ax,dy=by-ay,R=r*1.02;
+      const clip=(p,q)=>{ if(p===0) return q>=0; const t=q/p; if(p<0){ if(t>t1) return false; if(t>t0) t0=t; } else { if(t<t0) return false; if(t<t1) t1=t; } return true; };
+      if(!(clip(-dx,ax+R)&&clip(dx,R-ax)&&clip(-dy,ay+R)&&clip(dy,R-ay))) continue;
+      AX.push(ax+t0*dx);AY.push(ay+t0*dy);BX.push(ax+t1*dx);BY.push(ay+t1*dy); } };
     for(const {f,p} of L.ln) if(over(p.bb)&&(!white||isWhiteStyle(f.style,false))) addM(p.m,false);
     for(const {f,p} of L.pg) if(over(p.bb)&&(!white||isWhiteStyle(f.style,true))) for(const rg of p.rings) addM(rg.m,true);
     if(drawVisible&&!white) for(const sh of drawShapes) if(sh.pts.length>=2) addM(toM(sh.pts.flat()),sh.kind==='hatch'||sh.kind==='circle');
     const N=AX.length; if(!N||N>120000) return null;
     /* lưới không gian để tìm cặp đoạn gần nhau */
     const G=Math.max(r/120,0.5), grid=new Map(), OFF=524288, cellKey=(i,j)=>(i+OFF)*1048576+(j+OFF);
-    for(let s=0;s<N;s++){ const i0=Math.floor(Math.min(AX[s],BX[s])/G),i1=Math.floor(Math.max(AX[s],BX[s])/G),j0=Math.floor(Math.min(AY[s],BY[s])/G),j1=Math.floor(Math.max(AY[s],BY[s])/G);
-      if((i1-i0+1)*(j1-j0+1)>4000) continue;
-      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){ const k=cellKey(i,j); let a=grid.get(k); if(!a)grid.set(k,a=[]); a.push(s); } }
+    const put=(i,j,s)=>{ const k=cellKey(i,j); let a=grid.get(k); if(!a)grid.set(k,a=[]); if(a[a.length-1]!==s) a.push(s); };
+    for(let s=0;s<N;s++){ const x0=AX[s],y0=AY[s],x1=BX[s],y1=BY[s],dx=x1-x0,dy=y1-y0;
+      let i=Math.floor(x0/G),j=Math.floor(y0/G); const ie=Math.floor(x1/G),je=Math.floor(y1/G),si=Math.sign(dx),sj=Math.sign(dy);
+      let tx=dx?((si>0?(i+1)*G-x0:x0-i*G)/Math.abs(dx)):Infinity, ty=dy?((sj>0?(j+1)*G-y0:y0-j*G)/Math.abs(dy)):Infinity;
+      const ddx=dx?G/Math.abs(dx):Infinity, ddy=dy?G/Math.abs(dy):Infinity;
+      put(i,j,s); for(let g=0;(i!==ie||j!==je)&&g<200000;g++){ if(tx<ty){ i+=si; tx+=ddx; } else { j+=sj; ty+=ddy; } put(i,j,s); } }
     const P=Array.from({length:N},()=>[0,1]);
     const onSeg=(s,x,y)=>{ const dx=BX[s]-AX[s],dy=BY[s]-AY[s],L2=dx*dx+dy*dy; if(L2<1e-12) return; const t=((x-AX[s])*dx+(y-AY[s])*dy)/L2; if(t<=0||t>=1) return;
       const px=AX[s]+t*dx-x,py=AY[s]+t*dy-y; if(px*px+py*py<=TOL*TOL) P[s].push(t); };
@@ -3001,7 +3008,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.25';
+const APP_VER='5.26';
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
