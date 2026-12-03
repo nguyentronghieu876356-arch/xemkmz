@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.26 Đo vùng kín: nhận đoạn ranh dài)</title>
-<meta name="description" content="Google Earth AI - QLDA1 V5.26: sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
+<title>Google Earth AI - QLDA1 - Ban GT (V5.27 Đo thửa đất, vùng kín)</title>
+<meta name="description" content="Google Earth AI - QLDA1 V5.27: nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
 *{box-sizing:border-box}
@@ -251,7 +251,10 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #areaBar #aLine1{grid-column:1;grid-row:1;align-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;font:800 var(--fs,17px)/1.15 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 #areaBar #aLine2{grid-column:1;grid-row:2;align-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;color:#3d2c00;font:650 var(--fs,15.5px)/1.2 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 #areaBar button{grid-row:1/3;border:0;border-radius:10px;font:800 clamp(12.5px,3.5vw,15px)/1.15 system-ui,sans-serif;padding:4px 4px}
-#areaBar #aMode{grid-column:2;width:clamp(70px,19vw,92px);background:#fff;color:#995000;white-space:normal}
+#areaBar #aMode{grid-column:2;width:clamp(76px,21vw,98px);background:#fff;color:#7a3d00;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#areaBar #aMode small{font:600 10.5px/1.1 system-ui,sans-serif;color:#8d6e63}
+#areaBar #aMode.any{background:#263238;color:#fff}#areaBar #aMode.any small{color:#b0bec5}
+#measureMenu .mmVer{font:500 11px/1.2 system-ui,sans-serif;color:#9e8a5a;text-align:right;padding:0 6px 2px}
 #areaBar #aDone{grid-column:3;width:clamp(48px,13vw,60px);background:#26535c;color:#fff}
 #app.areaFit #top,#app.areaFit #zoom,#app.areaFit #bar,#app.areaFit #sheet,#app.areaFit #empty,#app.areaFit #trackStatus,#app.areaFit #measureMenu{display:none!important}
 #app.measureFit #measureBar{
@@ -316,11 +319,12 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <button id="mmLine" type="button" role="menuitem">📏 Đo đoạn thẳng<small>Đặt từng điểm: chiều dài từng đoạn, tổng; khép vùng để có diện tích</small></button>
     <button id="mmParcel" type="button" role="menuitem">🟧 Đo diện tích thửa đất<small>Chạm vào thửa: chỉ tính theo nét màu trắng (ranh thửa), bỏ qua ranh GPMB, tim đường…</small></button>
     <button id="mmArea" type="button" role="menuitem">⬛ Đo vùng khép kín<small>Chạm vào vùng bất kỳ do các nét bao quanh, mọi màu (cắt được phần thửa nằm trong ranh)</small></button>
+    <div class="mmVer" id="mmVer"></div>
   </div>
   <div id="areaBar" hidden>
     <div id="aLine1">Chạm vào bên trong một vùng kín</div>
     <div id="aLine2">Vùng nhỏ nhất do các nét bao quanh</div>
-    <button id="aMode" type="button" title="Đổi loại đo diện tích">Vùng kín</button>
+    <button id="aMode" type="button" title="Chế độ đang đo; chạm để đổi">🟧 Thửa đất<small>chạm để đổi</small></button>
     <button id="aDone" type="button">Xong</button>
   </div>
   <div id="measureBar" hidden>
@@ -2294,13 +2298,13 @@ $('aMode').onclick=()=>{ areaKind=areaKind==='parcel'?'any':'parcel'; if(areaSel
 function updateAreaBar(){
   const l1=$('aLine1'), l2=$('aLine2');
   const parcel=areaKind==='parcel';
-  $('aMode').textContent=parcel?'Vùng kín':'Thửa đất';
+  const bm=$('aMode'); bm.innerHTML=(parcel?'🟧 Thửa đất':'⬛ Vùng kín')+'<small>chạm để đổi</small>'; bm.classList.toggle('any',!parcel);
   if(!areaSel){
     l1.textContent=areaSel===false?(parcel?'Không có thửa (nét trắng) quanh điểm chạm':'Không có vùng kín quanh điểm chạm'):(parcel?'Chạm vào bên trong thửa đất':'Chạm vào bên trong một vùng kín');
     l2.textContent=parcel?'Đo thửa đất: chỉ tính nét màu trắng':'Đo vùng khép kín: tính mọi nét, mọi màu';
   } else {
     l1.innerHTML='S = '+fmtArea(areaSel.area).replace('  (',' <small style="font-weight:650">(').replace(')',')</small>');
-    l2.textContent='Chu vi '+fmtLen(areaSel.per)+' · '+areaSel.n+' cạnh'+(areaSel.name?' · '+areaSel.name:'');
+    l2.textContent=(parcel?'Thửa · ':'Vùng kín · ')+'Chu vi '+fmtLen(areaSel.per)+' · '+areaSel.n+' cạnh'+(areaSel.name?' · '+areaSel.name:'');
   }
   fitLine(l1,17,11); fitLine(l2,15.5,11);
 }
@@ -3008,7 +3012,8 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.26';
+const APP_VER='5.27';
+try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
