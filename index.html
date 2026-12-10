@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.31 Bật/tắt bắt điểm trong menu Đo)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.32 Kéo 1 ngón di chuyển, vặn 2 ngón xoay)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -349,7 +349,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <div id="sRes" hidden></div>
     <span id="topInfo">Chưa mở file</span><button id="crsQuick" type="button" aria-label="Chọn múi chiếu VN-2000">VN-2000 · Tiền Giang 105°45′</button>
   </div>
-  <div id="zoom"><button id="zin" aria-label="Phóng to">＋</button><button id="zout" aria-label="Thu nhỏ">－</button><button id="fsBtn" aria-label="Toàn màn hình">⛶</button><button id="roadLabelsBtn" type="button" aria-label="Bật tắt tên đường" aria-pressed="true" title="Bật/tắt tên đường trên ảnh vệ tinh"><span>Aa</span><small>Đường</small></button><button id="rotBtn" type="button" aria-label="Xoay bản đồ, la bàn" title="Chạm: bật/tắt chế độ xoay · Chạm đúp: về hướng Bắc · Ctrl+con lăn: xoay"><svg id="rotNeedle" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><path d="M13 3.5 17 13H9z" fill="#ff5252"/><path d="M13 22.5 9 13h8z" fill="#fff"/></svg><small id="rotTxt">Xoay</small></button><button id="svBtn" type="button" aria-label="Xem phố" aria-pressed="false" title="Xem phố (Street View): hiện đường có ảnh, chạm vào bản đồ để mở"><span>🚶</span><small>Phố</small></button></div>
+  <div id="zoom"><button id="zin" aria-label="Phóng to">＋</button><button id="zout" aria-label="Thu nhỏ">－</button><button id="fsBtn" aria-label="Toàn màn hình">⛶</button><button id="roadLabelsBtn" type="button" aria-label="Bật tắt tên đường" aria-pressed="true" title="Bật/tắt tên đường trên ảnh vệ tinh"><span>Aa</span><small>Đường</small></button><button id="rotBtn" type="button" aria-label="La bàn: chạm để về hướng Bắc" title="Chạm: về hướng Bắc · Vặn 2 ngón: xoay bản đồ · Ctrl+con lăn: xoay"><svg id="rotNeedle" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><path d="M13 3.5 17 13H9z" fill="#ff5252"/><path d="M13 22.5 9 13h8z" fill="#fff"/></svg><small id="rotTxt">Xoay</small></button><button id="svBtn" type="button" aria-label="Xem phố" aria-pressed="false" title="Xem phố (Street View): hiện đường có ảnh, chạm vào bản đồ để mở"><span>🚶</span><small>Phố</small></button></div>
   <div id="empty" hidden><div>Chưa có dữ liệu. Vào <b>Dự án</b> để nhập KMZ/KML/CAD.</div></div>
   <div id="measureMenu" hidden role="menu" aria-label="Chọn kiểu đo">
     <button id="mmLine" type="button" role="menuitem">📏 Đo đoạn thẳng<small>Đặt từng điểm: chiều dài từng đoạn, tổng; khép vùng để có diện tích</small></button>
@@ -2914,7 +2914,8 @@ setTimeout(()=>{ if(!gpsUserOff&&watchId==null) startGPS(true); },3000); /* tự
 const ptrs=new Map(); let moved=false, sx0=0, sy0=0, pinch=null, tapTimer=0, lastTap={t:0,x:0,y:0};
 let holdTimer=null,holdFired=false;
 function cancelHold(){if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}}
-function startPinch(){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2}; }
+const ROT_TH=8*PI/180; /* V5.32: vặn 2 ngón quá 8° mới bắt đầu xoay */
+function startPinch(){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2,acc:0,rotOn:false}; }
 cv.addEventListener('pointerdown',e=>{
   cancelAnimationFrame(anim);
   if(!sRes.hidden) sRes.hidden=true;
@@ -2930,11 +2931,6 @@ cv.addEventListener('pointermove',e=>{
   if(ptrs.size===1){
     if(!moved&&Math.hypot(e.clientX-sx0,e.clientY-sy0)<8) return;
     moved=true; cancelHold();
-    if(rotMode){
-      const ax=W/2, ay=H/2; let da=Math.atan2(e.clientY-ay,e.clientX-ax)-Math.atan2(p.y-ay,p.x-ax);
-      while(da>PI) da-=2*PI; while(da< -PI) da+=2*PI;
-      p.x=e.clientX; p.y=e.clientY; rotateAt(ax,ay,da); return;
-    }
     const S=SC(), a=-view.rot, dx=e.clientX-p.x,dy=e.clientY-p.y; view.cx-=(dx*Math.cos(a)-dy*Math.sin(a))/S; view.cy-=(dx*Math.sin(a)+dy*Math.cos(a))/S; clampView();
     p.x=e.clientX; p.y=e.clientY; redraw();
   } else if(ptrs.size===2){
@@ -2943,10 +2939,11 @@ cv.addEventListener('pointermove',e=>{
     const [ux,uy]=unrotate(pinch.x,pinch.y),S0=SC(), wx=view.cx+(ux-W/2)/S0, wy=view.cy+(uy-H/2)/S0;
     const angle=Math.atan2(b.y-a.y,b.x-a.x);
     let da=angle-pinch.angle; while(da>PI) da-=2*PI; while(da< -PI) da+=2*PI;
+    if(!pinch.rotOn){ pinch.acc+=da; if(Math.abs(pinch.acc)>ROT_TH){ pinch.rotOn=true; da=pinch.acc-Math.sign(pinch.acc)*ROT_TH; } else da=0; }
     view.rot+=da; view.z=clamp(view.z+Math.log2(d/pinch.d),0,MAXZ);
     const [nx,ny]=unrotate(mx,my),S1=SC();
     view.cx=wx-(nx-W/2)/S1; view.cy=wy-(ny-H/2)/S1; clampView();
-    pinch={d,angle,x:mx,y:my}; redraw();
+    pinch={d,angle,x:mx,y:my,acc:pinch.acc,rotOn:pinch.rotOn}; redraw();
   }
 });
 function endPtr(e,cancel){
@@ -2956,6 +2953,7 @@ function endPtr(e,cancel){
   ptrs.delete(e.pointerId);
   if(wasSingle&&!moved&&!cancel&&!holdFired) onTap(e.clientX,e.clientY);
   if(holdFired) holdFired=false;
+  if(ptrs.size<2&&pinch){ if(pinch.rotOn){ const r=((view.rot%(2*PI))+3*PI)%(2*PI)-PI; if(Math.abs(r)<4*PI/180&&Math.abs(r)>1e-9) resetNorth(); } pinch=null; }
   if(ptrs.size===1){ moved=true; const r=[...ptrs.values()][0]; sx0=r.x; sy0=r.y; }
   if(ptrs.size===2) startPinch();
 }
@@ -3217,11 +3215,10 @@ $('svBtn').onclick=()=>{
   redraw();
 };
 (function(){ const b=$('rotBtn'); let t=0;
+  rotMode=false; b.classList.remove('on');
   b.onclick=()=>{
-    const now=performance.now();
-    if(now-t<320){ t=0; rotMode=false; b.classList.remove('on'); resetNorth(); toast('Đã về hướng Bắc'); return; }
-    t=now; rotMode=!rotMode; b.classList.toggle('on',rotMode);
-    toast(rotMode?'Chế độ xoay: kéo 1 ngón để xoay. Chạm lại để tắt, chạm đúp về hướng Bắc':'Đã tắt chế độ xoay');
+    if(Math.abs(((view.rot%(2*PI))+3*PI)%(2*PI)-PI)>1e-6){ resetNorth(); toast('Đã về hướng Bắc'); }
+    else toast('Kéo 1 ngón để di chuyển · vặn 2 ngón để xoay bản đồ · chụm/mở 2 ngón để thu phóng',3500);
   };
   syncCompass();
 })();
@@ -3268,7 +3265,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.31';
+const APP_VER='5.32';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
