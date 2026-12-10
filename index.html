@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.30 Đè lên hình đã vẽ để xóa, di chuyển, đổi kích thước)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.31 Bật/tắt bắt điểm trong menu Đo)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -281,6 +281,15 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #areaBar #aMode{grid-column:2;width:clamp(76px,21vw,98px);background:#fff;color:#7a3d00;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #areaBar #aMode small{font:600 10.5px/1.1 system-ui,sans-serif;color:#8d6e63}
 #areaBar #aMode.any{background:#263238;color:#fff}#areaBar #aMode.any small{color:#b0bec5}
+#measureMenu button.mmSnap{flex-direction:row;align-items:center;gap:12px;background:#e8f4f5;color:#0b3d44;padding:10px 12px;border:1px solid #b9dde1}
+#measureMenu button.mmSnap:not(.on){background:#f1f1f1;color:#555;border-color:#ddd}
+#measureMenu button.mmSnap b{font-weight:900;color:#0d6771}
+#measureMenu button.mmSnap:not(.on) b{color:#c62828}
+#measureMenu button.mmSnap small{display:block;margin-top:2px}
+.mmSw{flex:none;position:relative;width:46px;height:26px;border-radius:13px;background:#b0b0b0;transition:background .15s}
+.mmSw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}
+.mmSnap.on .mmSw{background:#0d6771}
+.mmSnap.on .mmSw::after{left:23px}
 #measureMenu .mmVer{font:500 11px/1.2 system-ui,sans-serif;color:#9e8a5a;text-align:right;padding:0 6px 2px}
 #areaBar #aDone{grid-column:3;width:clamp(48px,13vw,60px);background:#26535c;color:#fff}
 #app.areaFit #top,#app.areaFit #zoom,#app.areaFit #bar,#app.areaFit #sheet,#app.areaFit #empty,#app.areaFit #trackStatus,#app.areaFit #measureMenu{display:none!important}
@@ -346,6 +355,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
     <button id="mmLine" type="button" role="menuitem">📏 Đo đoạn thẳng<small>Đặt từng điểm: chiều dài từng đoạn, tổng; khép vùng để có diện tích</small></button>
     <button id="mmParcel" type="button" role="menuitem">🟧 Đo diện tích thửa đất<small>Chạm vào thửa: chỉ tính theo nét màu trắng (ranh thửa), bỏ qua ranh GPMB, tim đường…</small></button>
     <button id="mmArea" type="button" role="menuitem">⬛ Đo vùng khép kín<small>Chạm vào vùng bất kỳ do các nét bao quanh, mọi màu (cắt được phần thửa nằm trong ranh)</small></button>
+    <button id="mmSnap" type="button" role="switch" aria-checked="true" class="mmSnap on"><span class="mmSw" aria-hidden="true"></span><span class="mmSnapTx">🧲 Bắt điểm: <b id="mmSnapState">BẬT</b><small id="mmSnapHint">Tự bắt giao, đỉnh, tâm tròn, tâm block, điểm gần nhất (đo &amp; vẽ)</small></span></button>
     <div class="mmVer" id="mmVer"></div>
   </div>
   <div id="areaBar" hidden>
@@ -1427,10 +1437,20 @@ function drawSelected(){
 /* Bắt điểm CAD: giao, đỉnh, điểm gần nhất, vuông góc (từ điểm đã chốt) trên KML và bản vẽ mới. */
 let snapMemo={t:0,key:'',result:null};
 let snapMode='auto';
+/* V5.31: công tắc bật/tắt bắt điểm (đo & vẽ), lưu trên máy */
+let snapOn=true; try{ snapOn=localStorage.getItem('xemkmz_snap_on')!=='0'; }catch(_){}
+function setSnapOn(on){
+  snapOn=!!on; try{ localStorage.setItem('xemkmz_snap_on',snapOn?'1':'0'); }catch(_){}
+  snapMemo.key='';
+  const b=$('mmSnap'); if(b){ b.classList.toggle('on',snapOn); b.setAttribute('aria-checked',String(snapOn));
+    $('mmSnapState').textContent=snapOn?'BẬT':'TẮT';
+    $('mmSnapHint').textContent=snapOn?'Tự bắt giao, đỉnh, tâm tròn, tâm block, điểm gần nhất (đo & vẽ)':'Đặt điểm đúng tại tâm chữ thập, không tự hút vào nét (đo & vẽ)'; }
+  if(typeof measuring!=='undefined'&&measuring) updateMeasure(); if(typeof drawingTool!=='undefined'&&drawingTool) updateDrawingBar(); redraw();
+}
 function measureSnap(force=false){
   const active=measuring||!!drawingTool||(editMode&&!!editOp);
   const mode=measuring?'hybrid':snapMode;
-  if(!active||mode==='off') return null;
+  if(!active||mode==='off'||!snapOn) return null;
   const anchor=drawingTool?drawPts.at(-1):editMode?null:(mpts.length>=2?[mpts.at(-2),mpts.at(-1)]:null);
   const anchorKey=anchor?anchor.map(v=>v.toFixed(8)).join(','):'';
   const key=[view.cx,view.cy,view.z,view.rot,L.ln.length,L.pg.length,L.pt.length,drawShapes.length,drawPts.length,mode,anchorKey,editMode?editOp+':'+editSel:''].join('/');
@@ -1623,6 +1643,7 @@ function drawMeasure(){
   }
   /* ký hiệu bắt điểm tại điểm bắt được */
   if(I.snap&&!closing){ const t=I.snap.type; if(t!=='vuông góc') snapMark(sx,sy,t); snapBadge(sx+16,sy-16,SNAP_NAME[t]||t,'#30e5ff',false); }
+  else if(!snapOn&&!closing) snapBadge(sx+16,sy-16,'Bắt điểm: TẮT','#ffca28',false);
   /* chữ thập ở tâm màn hình, giống hình đo cũ */
   const cx=W/2,cy=H/2;
   ctx.beginPath();ctx.moveTo(cx-13,cy);ctx.lineTo(cx+13,cy);ctx.moveTo(cx,cy-13);ctx.lineTo(cx,cy+13);
@@ -2122,7 +2143,7 @@ function updateDrawingBar(){
   const endTxt=drawingTool==='arc'?' (đầu → qua → cuối)':drawingTool==='hatch'?' (ít nhất 3 đỉnh rồi Hoàn tất)':'';
   let segTxt='';
   if(drawPts.length&&drawingTool!=='arc'){ let tot=0; for(let i=1;i<drawPts.length;i++) tot+=hav(...drawPts[i-1],...drawPts[i]); const seg=hav(...drawPts.at(-1),...c); segTxt=' · Đoạn '+fmtLen(seg)+' · Tổng '+fmtLen(tot+seg); }
-  $('dText').textContent=({line:'Đường thẳng',arc:'Cung 3 điểm',hatch:'Hatch'})[drawingTool]+' · '+drawPts.length+' điểm'+segTxt+(sn?' · Bắt '+sn.type:'');
+  $('dText').textContent=({line:'Đường thẳng',arc:'Cung 3 điểm',hatch:'Hatch'})[drawingTool]+' · '+drawPts.length+' điểm'+segTxt+(sn?' · Bắt '+sn.type:(snapOn?'':' · Bắt điểm tắt'));
   $('dCoordBox').textContent='X '+vn[0].toFixed(3)+'   Y '+vn[1].toFixed(3);
   $('dFinish').textContent=drawingTool==='hatch'?'▧ Khép Hatch':'✔ Hoàn tất';
 }
@@ -2362,7 +2383,7 @@ function showDrawPanel(){
     b.append(el('div',{class:'btns'},el('button',{class:'gray',text:'▧ Hatch đa giác KML tại tâm',onclick:()=>{hatchFromKmlAtCenter();refresh();}})));
     b.append(el('div',{class:'row'},el('label',{},el('input',{type:'checkbox',checked:drawVisible,onchange:e=>{drawVisible=e.target.checked;persistDrawing();redraw();}}),el('span',{text:'Hiện lớp bản vẽ chưa lưu ('+drawShapes.length+' hình)'}))));
     b.append(el('div',{class:'btns'},el('button',{text:'💾 Lưu vào Dự án KMZ',onclick:saveDrawingKMZ}),el('button',{class:'gray',text:'↩ Xóa hình cuối',onclick:()=>{drawShapes.pop();persistDrawing();refresh();redraw();}}),el('button',{class:'del',text:'🗑 Xóa bản vẽ tạm',onclick:()=>{if(!drawShapes.length)return;if(confirm('Xóa tất cả '+drawShapes.length+' hình chưa lưu?')){drawShapes=[];persistDrawing();refresh();redraw();}}})));
-    b.append(el('div',{class:'cnt',text:'Bắt điểm luôn tự động: giao, đỉnh, tâm tròn, chân vuông góc, gần nhất. Chạm vào một hình đã vẽ (màu vàng) để di chuyển, đổi kích thước hoặc xóa. Các đường trên ảnh vệ tinh chỉ là ảnh raster nên không thể bắt hình học cho tới khi được số hóa.'}));
+    b.append(el('div',{class:'cnt',text:'Bắt điểm tự động: giao, đỉnh, tâm tròn, chân vuông góc, gần nhất (bật/tắt trong menu Đo). Chạm vào một hình đã vẽ (màu vàng) để di chuyển, đổi kích thước hoặc xóa. Các đường trên ảnh vệ tinh chỉ là ảnh raster nên không thể bắt hình học cho tới khi được số hóa.'}));
   });
 }
 $('bDraw').onclick=()=>{if(editMode){setEditMode(false);return;}if(measuring)setMeasure(false);if(curTitle==='Công cụ vẽ CAD'&&!$('sheet').hidden)closeSheet();else showDrawPanel();};
@@ -2506,6 +2527,8 @@ $('bMeasure').onclick=e=>{
   if(areaMode){ setAreaMode(false); return; }
   const m=$('measureMenu'); m.hidden=!m.hidden;
 };
+$('mmSnap').onclick=()=>{ setSnapOn(!snapOn); toast(snapOn?'Đã bật bắt điểm':'Đã tắt bắt điểm: đặt điểm tại tâm chữ thập'); };
+setSnapOn(snapOn);
 $('mmLine').onclick=()=>{ $('measureMenu').hidden=true; setMeasure(true); };
 $('mmArea').onclick=()=>{ $('measureMenu').hidden=true; setAreaMode(true,'any'); };
 $('mmParcel').onclick=()=>{ $('measureMenu').hidden=true; setAreaMode(true,'parcel'); };
@@ -3245,7 +3268,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.30';
+const APP_VER='5.31';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
