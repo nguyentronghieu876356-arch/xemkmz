@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.39 Chia sẻ Zalo bằng file .kmz.txt)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.40 Mở được file .kmz.txt nhận qua Zalo)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -1258,8 +1258,10 @@ async function openFiles(files){
   if(routeBusy){toast('Đang xử lý file khác');return;}
   routeBusy=true;
   try{
-    for(const f of files){
-      const name=(f.name||'').trim();
+    for(let f of files){
+      let name=(f.name||'').trim();
+      /* V5.40: file nhận qua Zalo dạng "Tên.kmz.txt" → tự bỏ đuôi .txt để mở như KMZ */
+      if(/\.(kmz|kml|zip|dwg|dxf|dgn)\.txt$/i.test(name)){ name=name.replace(/\.txt$/i,''); f=new File([f],name,{type:''}); }
       if(!/\.(kmz|kml|zip|dwg|dxf|dgn)$/i.test(name)){
         toast('Không hỗ trợ: '+name+' · Hãy chọn KMZ, KML, DWG, DXF hoặc DGN',4800);
         continue;
@@ -3524,7 +3526,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.39';
+const APP_VER='5.40';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
