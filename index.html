@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.33 Khép kín đa giác, bảng Lưu/Chia sẻ KMZ sau khi vẽ)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.34 Lưu/Gửi KMZ ngay trên thanh sửa hình)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -153,6 +153,8 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 .ebtns button b{font-size:19px;line-height:1}
 .ebtns button.main{background:#fff;color:#995000}
 .ebtns button.del{background:#c62828}
+.ebtns button.kmz{background:#1565c0}
+.ebtns{gap:4px}.ebtns button{font-size:11.5px;padding:6px 1px}
 .ebtns button:disabled{opacity:.4}
 #shB .doneBtns button{flex:1;padding:11px 8px;font-size:15px;font-weight:700}
 #shB .doneBtns button.main{background:#2e7d32}
@@ -2252,10 +2254,10 @@ async function shareKmzBlob(b,fname,title){
   const a=el('a',{href:URL.createObjectURL(b),download:fname}); document.body.append(a); a.click(); a.remove();
   toast('Điện thoại không cho chia sẻ trực tiếp. Đã tải file về máy: mở Zalo, chọn gửi file từ thư mục Tải xuống.',7000); return true;
 }
-function showShapeDone(sh,tool){
+function showShapeDone(sh,tool,fromEdit){
   if(drawingTool) setDrawTool(null);
   let saved=false;
-  openSheet('✔ Đã vẽ xong: '+sh.name,b=>{
+  openSheet((fromEdit?'📤 Lưu / chia sẻ KMZ: ':'✔ Đã vẽ xong: ')+sh.name,b=>{
     b.append(el('div',{class:'desc',text:shapeInfo(sh)}));
     const lab=el('div',{class:'cnt',text:'Đặt tên file KMZ:'}); lab.style.marginTop='10px'; b.append(lab);
     const inp=el('input',{type:'text',class:'kmzName',value:sh.name,autocomplete:'off',enterkeyhint:'done','aria-label':'Tên file KMZ'});
@@ -2263,7 +2265,7 @@ function showShapeDone(sh,tool){
     b.append(inp);
     const name=()=>kmzSafeName(inp.value)||sh.name;
     const bSave=el('button',{class:'main',text:'💾 Lưu KMZ'}), bShare=el('button',{text:'📤 Chia sẻ KMZ'}),
-          bDel=el('button',{class:'del',text:'✖ Hủy hình này'}), bMore=el('button',{class:'gray',text:'✏️ Vẽ tiếp'});
+          bDel=el('button',{class:'del',text:'✖ Hủy hình này'}), bMore=el('button',{class:'gray',text:fromEdit?'✋ Sửa tiếp':'✏️ Vẽ tiếp'});
     bSave.onclick=async()=>{
       if(saved) return; const nm=name(); inp.value=nm; bSave.disabled=true;
       try{
@@ -2277,8 +2279,8 @@ function showShapeDone(sh,tool){
     };
     inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
     bShare.onclick=async()=>{ const nm=name(); inp.value=nm; const f=shapeKmzFile(sh,nm); await shareKmzBlob(f,f.name,nm); };
-    bDel.onclick=()=>{ const i=drawShapes.indexOf(sh); if(i>=0){ drawShapes.splice(i,1); persistDrawing(); } snapMemo.key=''; closeSheet(); toast('Đã hủy '+sh.name); if(tool) setDrawTool(tool); };
-    bMore.onclick=()=>{ closeSheet(); if(tool) setDrawTool(tool); else showDrawPanel(); };
+    bDel.onclick=()=>{ const i=drawShapes.indexOf(sh); if(i>=0){ editPush(); drawShapes.splice(i,1); persistDrawing(); } snapMemo.key=''; closeSheet(); toast('Đã hủy '+sh.name); if(tool) setDrawTool(tool); };
+    bMore.onclick=()=>{ closeSheet(); if(fromEdit){ const i=drawShapes.indexOf(sh); setEditMode(true,i); } else if(tool) setDrawTool(tool); else showDrawPanel(); };
     b.append(el('div',{class:'btns doneBtns'},bSave,bShare),el('div',{class:'btns doneBtns'},bDel,bMore));
     const hint=el('div',{class:'cnt',text:'Bấm ✕ để đóng: hình vẫn giữ trong bản vẽ tạm (Vẽ → Lưu vào Dự án KMZ để lưu tất cả).'}); hint.style.marginTop='8px'; b.append(hint);
   });
@@ -2402,7 +2404,7 @@ function updateEditBar(){
   if(!editMode) return;
   const sh=drawShapes[editSel], box=$('eBtns'), row=$('eInRow');
   let title='✋ Sửa hình đã vẽ · '+drawShapes.length+' hình', info='Chạm vào hình đã vẽ (màu vàng) để chọn';
-  if(sh){ title='✋ '+sh.name+' · '+shapeInfo(sh); info='Chọn thao tác: di chuyển, đổi kích thước hoặc xóa'; }
+  if(sh){ title='✋ '+sh.name+' · '+shapeInfo(sh); info='Chọn thao tác: di chuyển, đổi kích thước, xóa hoặc lưu/gửi KMZ'; }
   let inLbl='', inPh='';
   if(sh&&editOp==='move-base'){ const {sn}=editCursor(); info='Bước 1/2 · Đưa dấu + tới điểm gốc'+(sn?' (bắt '+sn.type+')':'')+' rồi bấm 📍'; }
   if(sh&&editOp==='move-dest'){ const pv=editPreview(), {sn}=editCursor(); if(pv) info='Bước 2/2 · ΔX '+pv.dn.toFixed(2)+' ΔY '+pv.de.toFixed(2)+' · dời '+fmtLen(Math.hypot(pv.dn,pv.de))+(sn?' · bắt '+sn.type:''); inLbl='Khoảng cách'; inPh='m, theo hướng dấu +'; }
@@ -2415,7 +2417,7 @@ function updateEditBar(){
   if(sh&&editOp==='move-base') box.append(eBtn('📍','Điểm gốc',editMain,'main'),eBtn('✖','Hủy',editCancel));
   else if(sh&&editOp==='move-dest') box.append(eBtn('✔','Đặt tại +',editMain,'main'),eBtn('↺','Đổi điểm gốc',()=>editStart('move-base')),eBtn('✖','Hủy',editCancel));
   else if(sh&&editOp==='scale') box.append(eBtn('✔','Áp dụng',editMain,'main'),eBtn('✖','Hủy',editCancel));
-  else box.append(eBtn('✥','Di chuyển',()=>editStart('move-base'),'',!sh),eBtn('⤢','Kích thước',()=>editStart('scale'),'',!sh),eBtn('🗑','Xóa',editDelete,'del',!sh),eBtn('↩','Hoàn tác',editUndoLast,'',!editUndo.length),eBtn('✔','Xong',()=>setEditMode(false),'main'));
+  else box.append(eBtn('✥','Di chuyển',()=>editStart('move-base'),'',!sh),eBtn('⤢','Kích thước',()=>editStart('scale'),'',!sh),eBtn('🗑','Xóa',editDelete,'del',!sh),eBtn('↩','Hoàn tác',editUndoLast,'',!editUndo.length),eBtn('📤','Lưu/Gửi KMZ',()=>{ const sh=drawShapes[editSel]; if(!sh) return; setEditMode(false); showShapeDone(sh,null,true); },'kmz',!sh),eBtn('✔','Xong',()=>setEditMode(false),'main'));
 }
 function drawEditOverlay(){
   if(!editMode){ /* đang mở menu đè lên hình: tô sáng hình đó */
@@ -2447,7 +2449,7 @@ $('eInGo').onclick=editInput;
 $('eIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); editInput(); } });
 function showDrawPanel(){
   if(drawingTool)setDrawTool(null);
-  openSheet('Công cụ vẽ CAD',b=>{
+  openSheet('Công cụ vẽ CAD · V'+APP_VER,b=>{
     b.append(el('div',{class:'desc',text:'Kéo bản đồ để dấu + tại tâm trùng điểm cần vẽ; bấm Đặt điểm. Kết quả được lưu tạm trên máy và có thể lưu thành KMZ trong Dự án.'}));
     const bs=el('div',{class:'btns'});
     [['line','／ Đường thẳng'],['arc','⌒ Cung tròn (3 điểm)'],['circle','◯ Đường tròn'],['hatch','▧ Hatch vùng kín']].forEach(([m,t])=>bs.append(el('button',{text:t,onclick:()=>setDrawTool(m)})));
@@ -2455,6 +2457,7 @@ function showDrawPanel(){
     b.append(el('div',{class:'btns'},el('button',{text:'✋ Chọn · di chuyển · đổi kích thước · xóa hình đã vẽ ('+drawShapes.length+')',onclick:()=>{ if(!drawShapes.length){toast('Chưa có hình vẽ nào');return;} setEditMode(true,-1); }})));
     b.append(el('div',{class:'btns'},el('button',{class:'gray',text:'▧ Hatch đa giác KML tại tâm',onclick:()=>{hatchFromKmlAtCenter();refresh();}})));
     b.append(el('div',{class:'row'},el('label',{},el('input',{type:'checkbox',checked:drawVisible,onchange:e=>{drawVisible=e.target.checked;persistDrawing();redraw();}}),el('span',{text:'Hiện lớp bản vẽ chưa lưu ('+drawShapes.length+' hình)'}))));
+    b.append(el('div',{class:'btns'},el('button',{text:'📤 Chia sẻ KMZ ('+drawShapes.length+' hình)',onclick:async()=>{ if(!drawShapes.length){toast('Chưa có hình vẽ nào');return;} const nm='Ban_ve_QLDA1_'+new Date().toISOString().slice(0,10); await shareKmzBlob(new File([zipStoreKml(makeDrawKml(drawShapes,nm))],nm+'.kmz',{type:'application/vnd.google-earth.kmz'}),nm+'.kmz',nm); }})));
     b.append(el('div',{class:'btns'},el('button',{text:'💾 Lưu vào Dự án KMZ',onclick:saveDrawingKMZ}),el('button',{class:'gray',text:'↩ Xóa hình cuối',onclick:()=>{drawShapes.pop();persistDrawing();refresh();redraw();}}),el('button',{class:'del',text:'🗑 Xóa bản vẽ tạm',onclick:()=>{if(!drawShapes.length)return;if(confirm('Xóa tất cả '+drawShapes.length+' hình chưa lưu?')){drawShapes=[];persistDrawing();refresh();redraw();}}})));
     b.append(el('div',{class:'cnt',text:'Bắt điểm tự động: giao, đỉnh, tâm tròn, chân vuông góc, gần nhất (bật/tắt trong menu Đo). Chạm vào một hình đã vẽ (màu vàng) để di chuyển, đổi kích thước hoặc xóa. Các đường trên ảnh vệ tinh chỉ là ảnh raster nên không thể bắt hình học cho tới khi được số hóa.'}));
   });
@@ -3338,7 +3341,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.33';
+const APP_VER='5.34';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
