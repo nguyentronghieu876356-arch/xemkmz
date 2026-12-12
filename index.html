@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.38 Sửa chia sẻ Zalo)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.39 Chia sẻ Zalo bằng file .kmz.txt)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -2397,9 +2397,13 @@ function shapeKmzFile(sh,name){ const nm=kmzSafeName(name)||sh.name; const one=O
 /* V5.38: Chrome chỉ mở bảng chia sẻ khi lệnh share chạy NGAY trong lần chạm (không được chờ gì trước đó).
    Đang toàn màn hình hoặc lần chạm đã hết hiệu lực → hiện nút "Chia sẻ" để chạm lại. */
 const SHARE_TXT_NOTE='Người nhận cần đổi tên file, bỏ đuôi .txt cuối tên, để mở bằng Google Earth.';
-function shareCandidate(b,fname){
+/* V5.39: Chrome (Android/máy tính) báo canShare=true với .kmz nhưng khi gửi lại từ chối "Permission denied" và mất luôn lần chạm
+   → với Chrome gửi thẳng bản đuôi .txt (loại file Chrome cho phép); trình duyệt khác thử .kmz trước */
+const SHARE_CHROMIUM=/Chrome\/|Chromium|CriOS|EdgA|SamsungBrowser/.test(navigator.userAgent||'');
+function shareCandidate(b,fname,txtOnly){
   if(!navigator.share) return null;
-  for(const [nm,ty,note] of [[fname,'application/vnd.google-earth.kmz',''],[fname+'.txt','text/plain',SHARE_TXT_NOTE]]){
+  const list=[[fname,'application/vnd.google-earth.kmz',''],[fname+'.txt','text/plain',SHARE_TXT_NOTE]];
+  for(const [nm,ty,note] of (SHARE_CHROMIUM||txtOnly)?list.slice(1):list){
     const f=new File([b],nm,{type:ty}); if(!navigator.canShare||navigator.canShare({files:[f]})) return {f,note};
   }
   return null;
@@ -2415,7 +2419,7 @@ function downloadKmz(b,fname,why){
 function askShare(b,fname,c){
   const box=$('shareAsk'); $('saT').textContent=fname; $('saNote').textContent=c.note?'Chrome chỉ cho gửi kèm đuôi .txt: '+c.note:'Chọn Zalo, Gmail, Drive… trong bảng chia sẻ của điện thoại.';
   box.hidden=false;
-  $('saGo').onclick=()=>{ box.hidden=true; shareNow(c).then(r=>{ if(r!=='ok'&&r!=='abort') downloadKmz(b,fname,r==='gesture'?'điện thoại chặn':r.slice(4)); }); };
+  $('saGo').onclick=()=>{ box.hidden=true; shareNow(c).then(r=>{ if(r!=='ok'&&r!=='abort') shareFailed(b,fname,c,r,true); }); };
   $('saDl').onclick=()=>{ box.hidden=true; downloadKmz(b,fname,''); };
   $('saX').onclick=()=>{ box.hidden=true; };
 }
@@ -2423,7 +2427,14 @@ function shareKmzBlob(b,fname,title){
   const c=shareCandidate(b,fname);
   if(!c){ downloadKmz(b,fname,navigator.share?'không cho gửi file loại này':'trình duyệt không có chức năng chia sẻ'); return Promise.resolve(true); }
   if(document.fullscreenElement){ try{ document.exitFullscreen(); }catch(_){} askShare(b,fname,c); return Promise.resolve(true); }
-  return shareNow(c).then(r=>{ if(r==='gesture') askShare(b,fname,c); else if(r.startsWith('err:')) downloadKmz(b,fname,r.slice(4)); return r!=='abort'; });
+  return shareNow(c).then(r=>{ if(r!=='ok'&&r!=='abort') shareFailed(b,fname,c,r,false); return r!=='abort'; });
+}
+/* gửi không được: .kmz bị từ chối → hỏi gửi bản .txt (cần chạm lại); mất lần chạm → hỏi chạm lại; còn lại → tải về máy */
+function shareFailed(b,fname,c,r,asked){
+  const isKmz=!/\.txt$/i.test(c.f.name);
+  if(isKmz&&/Permission|NotAllowed|TypeError/i.test(r)){ const t=shareCandidate(b,fname,true); if(t){ askShare(b,fname,t); return; } }
+  if(r==='gesture'&&!asked){ askShare(b,fname,c); return; }
+  downloadKmz(b,fname,r==='gesture'?'điện thoại chặn':r.slice(4));
 }
 function showShapeDone(sh,tool,fromEdit){
   if(drawingTool) setDrawTool(null);
@@ -3513,7 +3524,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.38';
+const APP_VER='5.39';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
