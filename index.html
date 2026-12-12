@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.41 Toàn màn hình: vuốt từ mép để hiện thanh công cụ)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.42 Mặc định toàn màn hình, tự tắt dự án cũ khi mở)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -1023,20 +1023,16 @@ async function restoreProjects(){
   if(!Array.isArray(metas)||!metas.length) return;
   metas.forEach(m=>{ if(!projById(m.id)) PJ.push(m); }); sortPJ();
   $('empty').hidden=true;
-  const on=PJ.filter(p=>p.on);
-  if(on.length) toast('Đang mở lại '+on.length+' dự án…',60000);
-  let last=null;
-  for(const p of on){
-    try{ last=await loadProject(p); }
-    catch(e){ p.on=false; saveMeta(p); toast('Không mở lại được '+p.name+': '+e.message,4000); }
-  }
+  /* V5.42: mở phần mềm luôn bắt đầu với mọi dự án TẮT – không tự mở lại các dự án lần trước quên tắt
+     (đỡ nặng máy, không chồng lớp). Dự án vừa mở trong phiên này (đã có lớp trên bản đồ) thì giữ nguyên. */
+  for(const p of PJ) if(p.on&&!rootOf(p)){ p.on=false; saveMeta(p); }
   rebuild(); updateInfo();
-  if(last){ const bb=robustBB(roots.filter(r=>r.on)); if(bb) fitBB(bb); toast('Đã mở lại '+on.length+' dự án'); }
   refresh();
 }
 async function toggleProj(p){
   if(p.on){ p.on=false; const r=rootOf(p); if(r) r.on=false; }
   else{
+    setFS(true); /* V5.42: bật dự án KMZ → toàn màn hình, thanh công cụ ẩn */
     p.on=true; let r=rootOf(p);
     if(r) r.on=true;
     else{
@@ -1177,6 +1173,8 @@ async function importMapFiles(files){
   }
   if(ok){
     $('empty').hidden=true; rebuild(); updateInfo();
+    /* V5.42: mở file KMZ → toàn màn hình, thanh công cụ ẩn, đóng bảng/hộp chọn để thấy trọn bản đồ */
+    $('startMode').hidden=true; if(!$('sheet').hidden) closeSheet(); setFS(true);
     const bb=robustBB([last]); if(bb) fitBB(bb);
     toast('Đã mở '+ok+' file'+(saved?' · đã lưu dự án':' · chỉ lưu tạm trong phiên'),saved?2600:6000);
   }
@@ -1197,8 +1195,8 @@ const CAD_HTML="<!DOCTYPE html>\n<html lang=\"vi\">\n<head>\n<meta charset=\"utf
 const cadHost=$('cadHost'),cadFrame=$('cadFrame'),cadChoice=$('cadChoice'),cadBox=$('cadChoiceBox');
 window.addEventListener('message',e=>{if(e.source!==cadFrame.contentWindow)return;if(e.data?.type==='QLDA1_MEASURE_FOCUS'){cadHost.classList.toggle('cad-measuring',!!e.data.active);try{cadFrame.contentWindow.XC?.resize();}catch(_){}}});
 const startMode=$('startMode');
-startMode.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;startMode.hidden=true;const m=b.dataset.mode;if(m==='kmz'){showProjects();return;}fin.click();});
-$('startSkip').onclick=()=>{startMode.hidden=true;};
+startMode.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;startMode.hidden=true;const m=b.dataset.mode;if(m==='kmz'){setFS(true);fsHint();showProjects();return;}fin.click();});
+$('startSkip').onclick=()=>{startMode.hidden=true;setFS(true);fsHint();};
 /* V5.36: chọn ngôn ngữ giao diện, mặc định Tiếng Việt */
 function syncLangRow(){ document.querySelectorAll('#langRow [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===QLDA1_I18N.lang)); }
 $('langRow').addEventListener('click',e=>{ const b=e.target.closest('[data-lang]'); if(!b) return; e.stopPropagation(); QLDA1_I18N.setLang(b.dataset.lang); syncLangRow(); });
@@ -2771,7 +2769,7 @@ function fitLine(el,max,min){
 }
 /* Bấm Đo: xin toàn màn hình thật (ẩn thanh địa chỉ, thanh trạng thái, thanh điều hướng), chỉ khi chưa ở toàn màn hình. */
 function enterMeasureFS(){
-  if(fs||document.fullscreenElement) return;
+  if(document.fullscreenElement) return;
   const de=document.documentElement, r=de.requestFullscreen||de.webkitRequestFullscreen;
   if(!r) return;
   try{ const p=r.call(de,{navigationUI:'hide'}); measureFS=true; if(p&&p.catch) p.catch(()=>{ measureFS=false; }); }catch(e){ measureFS=false; }
@@ -3012,14 +3010,28 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&measuring){if(!$('mea
 
 
 /* ---------- Toàn màn hình (chỉ còn bản vẽ) ---------- */
+/* V5.42: toàn màn hình là chế độ MẶC ĐỊNH. Mở phần mềm, chọn KMZ, mở file KMZ hoặc bật một dự án
+   đều vào toàn màn hình, thanh công cụ luôn ẩn (vuốt từ mép vào để hiện tạm, tự ẩn sau 5 giây).
+   Chỉ thoát khi bấm ⛶ (xanh) hoặc nút Quay lại. */
 let fs=false;
-function setFS(on){
-  if(on===fs) return; fs=on; $('app').classList.toggle('fs',on); fsHideAll();
+const FS_TIP='Vuốt từ mép trên, mép phải hoặc mép dưới vào để hiện thanh công cụ · bấm ⛶ (xanh) để thoát toàn màn hình';
+/* Trình duyệt chỉ cho xin toàn màn hình / thêm mục lịch sử ngay sau một lần chạm của người dùng */
+function fsGesture(){ const u=navigator.userActivation; return !u||u.isActive; }
+/* Ẩn cả thanh trạng thái, thanh địa chỉ Chrome; thêm 1 mục lịch sử để nút Quay lại thoát toàn màn hình */
+function fsSys(){
+  if(!fsGesture()) return;
+  try{ const de=document.documentElement; if(!document.fullscreenElement&&de.requestFullscreen) de.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); }catch(e){}
+  try{ if(!(history.state&&history.state.fs)) history.pushState({fs:1},''); }catch(e){}
+}
+/* Nhắc cách hiện thanh công cụ: chỉ 3 lần đầu */
+function fsHint(){ let n=0; try{ n=+localStorage.getItem('xemkmz_fsHint')||0; localStorage.setItem('xemkmz_fsHint',String(n+1)); }catch(e){} if(n<3) toast(FS_TIP,5000); }
+/* silent: chỉ ẩn thanh công cụ, không xin toàn màn hình hệ thống, không nhắc (dùng lúc vừa mở phần mềm) */
+function setFS(on,silent){
+  if(on===fs){ if(on&&!silent) fsSys(); return; }
+  fs=on; $('app').classList.toggle('fs',on); fsHideAll();
   $('fsBtn').setAttribute('aria-label',on?'Thoát toàn màn hình':'Toàn màn hình');
-  if(on) toast('Vuốt từ mép trên, mép phải hoặc mép dưới vào để hiện thanh công cụ · bấm ⛶ (xanh) để thoát toàn màn hình',5000);
   if(on){
-    try{ const r=document.documentElement.requestFullscreen; if(r) r.call(document.documentElement,{navigationUI:'hide'}).catch(()=>{}); }catch(e){}
-    try{ history.pushState({fs:1},''); }catch(e){}
+    if(!silent){ toast(FS_TIP,5000); fsSys(); }
   } else {
     try{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
     try{ if(history.state&&history.state.fs) history.back(); }catch(e){}
@@ -3048,7 +3060,8 @@ window.addEventListener('pointermove',e=>{
 },true);
 const fsUp=e=>{ if(!fsSw||e.pointerId!==fsSw.id) return; e.stopPropagation(); if(!fsSw.done&&e.type==='pointerup'&&Math.hypot(e.clientX-fsSw.x,e.clientY-fsSw.y)<12) fsReveal(fsSw.side); fsSw=null; };
 window.addEventListener('pointerup',fsUp,true); window.addEventListener('pointercancel',fsUp,true);
-document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&fs) setFS(false); });
+/* V5.42: Android tự thoát toàn màn hình hệ thống khi mở hộp chọn file, chia sẻ, chuyển ứng dụng…
+   Lúc đó vẫn GIỮ thanh công cụ ẩn; muốn hiện lại hẳn thì bấm ⛶ (xanh) hoặc nút Quay lại. */
 window.addEventListener('popstate',()=>{ if(fs){ fs=false; $('app').classList.remove('fs'); fsHideAll(); $('fsBtn').setAttribute('aria-label','Toàn màn hình'); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} setTimeout(resize,60); } });
 
 /* ---------- Ghi hành trình GPS thành dự án KMZ ---------- */
@@ -3565,13 +3578,14 @@ async function takeSharedFile(){
 }
 if('launchQueue' in window){ try{ launchQueue.setConsumer(async p=>{ const fs=[]; for(const h of (p.files||[])) fs.push(await h.getFile()); if(fs.length) openFiles(fs); }); }catch(e){} }
 
+setFS(true,true); /* V5.42: mở phần mềm là toàn màn hình, thanh công cụ ẩn */
 resize();
 restoreProjects().then(takeSharedFile,takeSharedFile);
 window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,drawVisible}},setDrawTool,pushDrawPoint,finishDrawShape,showDrawPanel,saveDrawingKMZ,syncSnapMode,measureSnap,measureInfo,measureCloseCandidate,addMeasurePoint,closeMeasurePolygon,getMeasureState:()=>({measuring,mpts:mpts.slice(),mClosed,mAutoClose}),showTrackPanel,trackSample,zipStoreKml,saveTrackAsProject,trackStart:()=>startTrack(),trackStop:()=>finishTrack(),trackPoints:()=>trackPoints,openLongMenu:longPressMenu,buildCadKML,importMapFiles,getCAD,PJ,toggleProj,delProj,showProjects,drawNow:()=>{ ctx0.setTransform(1,0,0,1,0,0); draw(); },info:()=>({heavy,vcMode,hasVC:!!VC}),openFiles,view,roots,vnToWgs,wgsToVn,parseCoord,searchLocal:q=>searchLocal(q).map(r=>r.f.name)};
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.41';
+const APP_VER='5.42';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
