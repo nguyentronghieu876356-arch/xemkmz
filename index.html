@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.32 Kéo 1 ngón di chuyển, vặn 2 ngón xoay)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.33 Khép kín đa giác, bảng Lưu/Chia sẻ KMZ sau khi vẽ)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -154,6 +154,10 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 .ebtns button.main{background:#fff;color:#995000}
 .ebtns button.del{background:#c62828}
 .ebtns button:disabled{opacity:.4}
+#shB .doneBtns button{flex:1;padding:11px 8px;font-size:15px;font-weight:700}
+#shB .doneBtns button.main{background:#2e7d32}
+#shB .doneBtns button:disabled{opacity:.85}
+#sheet input.kmzName{width:100%;box-sizing:border-box;border:1px solid #8fb7c0;border-radius:9px;padding:10px;font:700 16px system-ui,sans-serif;margin-top:4px;user-select:text;-webkit-user-select:text;touch-action:auto}
 #app.drawFit #toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
 #app.drawFit #drawBar .btns{margin-top:6px}
 #app.drawFit #drawBar .btns button{padding:10px 6px;font-size:14.5px}
@@ -947,6 +951,7 @@ async function shareProj(p){
   if(!b){ b=await dbGetBlob(p.id); if(b&&b!==true) memBlob.set(p.id,b); else b=null; }
   if(!b){ toast('Không tìm thấy file gốc để gửi'); return; }
   /* Chrome chỉ cho chia sẻ vài loại file: thử .kmz trước; nếu bị chặn thì gửi kèm đuôi .txt (người nhận bỏ đuôi .txt) */
+  if(/\.kmz$/i.test(p.fname)){ await shareKmzBlob(b,p.fname,p.name); return; }
   const tries=[[p.fname,'application/vnd.google-earth.kmz',''],[p.fname+'.txt','text/plain','Người nhận cần đổi tên file, bỏ đuôi .txt cuối tên, để mở bằng Google Earth.']];
   for(const [nm,ty,note] of tries){
     const f=new File([b],nm,{type:ty});
@@ -2101,13 +2106,19 @@ function drawSketch(){
   if(!drawingTool)return;
   const sn=measureSnap(),c=sn?[sn.lon,sn.lat]:[LON(view.cx),LAT(view.cy)],tmp=drawPts.concat([c]);
   ctx.save();
+  const closing=drawCloseReady();
   if(drawingTool==='line'||drawingTool==='hatch'){
-    if(tmp.length>=2)drawSketchShape({kind:drawingTool,pts:tmp},true);
+    if(closing) drawSketchShape({kind:drawingTool,pts:drawPts.concat([drawPts[0]])},true);
+    else if(tmp.length>=2)drawSketchShape({kind:drawingTool,pts:tmp},true);
   }else if(drawingTool==='circle'&&drawPts.length===1){try{const diameter=circleDiameterForPreview(drawPts[0],c);if(diameter>=0.04&&diameter<=100000)drawSketchShape({kind:'circle',pts:circlePoints(drawPts[0],circleEdgeByDiameter(drawPts[0],diameter))},true);}catch(_){}}
   else if(drawingTool==='arc'&&drawPts.length===2){try{drawSketchShape({kind:'arc',pts:arcPoints(drawPts[0],drawPts[1],c)},true);}catch(_){}}
   for(const p of drawPts){const [x,y]=pxOf(MX(p[0]),MY(p[1]));ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0097a7';ctx.stroke();}
+  if(closing){ const [ox,oy]=pxOf(MX(drawPts[0][0]),MY(drawPts[0][1]));
+    ctx.beginPath();ctx.arc(ox,oy,17,0,2*Math.PI);ctx.lineWidth=7;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle='#00ffc8';ctx.stroke();
+    ctx.beginPath();ctx.arc(ox,oy,4.5,0,2*Math.PI);ctx.fillStyle='#00ffc8';ctx.fill(); }
   const [x,y]=pxOf(MX(c[0]),MY(c[1]));ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.moveTo(x,y-10);ctx.lineTo(x,y+10);
   ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3;ctx.strokeStyle=sn?'#00e5ff':'#ffca28';ctx.stroke();ctx.restore();
+  if(closing){ const [ox,oy]=rotateXY(...pxOf(MX(drawPts[0][0]),MY(drawPts[0][1]))); ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);snapBadge(ox,oy-32,'⟲ KHÉP KÍN · bấm Đặt điểm','#00e0b0',true);ctx.restore(); }
 }
 function updateDrawingBar(){
   if(!drawingTool)return;
@@ -2143,7 +2154,10 @@ function updateDrawingBar(){
   const endTxt=drawingTool==='arc'?' (đầu → qua → cuối)':drawingTool==='hatch'?' (ít nhất 3 đỉnh rồi Hoàn tất)':'';
   let segTxt='';
   if(drawPts.length&&drawingTool!=='arc'){ let tot=0; for(let i=1;i<drawPts.length;i++) tot+=hav(...drawPts[i-1],...drawPts[i]); const seg=hav(...drawPts.at(-1),...c); segTxt=' · Đoạn '+fmtLen(seg)+' · Tổng '+fmtLen(tot+seg); }
-  $('dText').textContent=({line:'Đường thẳng',arc:'Cung 3 điểm',hatch:'Hatch'})[drawingTool]+' · '+drawPts.length+' điểm'+segTxt+(sn?' · Bắt '+sn.type:(snapOn?'':' · Bắt điểm tắt'));
+  const closing=drawCloseReady();
+  if(closing){ let tot=0; for(let i=1;i<drawPts.length;i++) tot+=hav(...drawPts[i-1],...drawPts[i]); const seg=hav(...drawPts.at(-1),...drawPts[0]); const ll=drawPts.flat(); segTxt=' · Khép kín: chu vi '+fmtLen(tot+seg)+' · DT '+fmtA(ringArea(ll)); }
+  $('dAdd').textContent=closing?'✓ Khép kín':'＋ Đặt điểm';
+  $('dText').textContent=({line:'Đường thẳng',arc:'Cung 3 điểm',hatch:'Hatch'})[drawingTool]+' · '+drawPts.length+' điểm'+segTxt+(closing?'':sn?' · Bắt '+sn.type:(snapOn?'':' · Bắt điểm tắt'));
   $('dCoordBox').textContent='X '+vn[0].toFixed(3)+'   Y '+vn[1].toFixed(3);
   $('dFinish').textContent=drawingTool==='hatch'?'▧ Khép Hatch':'✔ Hoàn tất';
 }
@@ -2160,16 +2174,28 @@ function setDrawTool(tool){
   else{$('dDist').value='';$('dDist').blur();}
   positionTrackStatus();redraw();
 }
+/* V5.33: đưa chữ thập về điểm đầu (≥3 điểm) thì bấm Đặt điểm để khép kín đa giác */
+function drawCloseReady(){
+  if(!(drawingTool==='line'||drawingTool==='hatch')||drawPts.length<3) return false;
+  const p0=drawPts[0], [fx,fy]=pxOf(MX(p0[0]),MY(p0[1]));
+  if(Math.hypot(fx-W/2,fy-H/2)<=22) return true;
+  const sn=measureSnap(); return !!(sn&&hav(sn.lon,sn.lat,p0[0],p0[1])<0.01);
+}
+function drawCloseShape(){
+  if(drawingTool==='line'){ drawPts.push(drawPts[0].slice()); finishDrawShape(true); }
+  else finishDrawShape();
+}
 function pushDrawPoint(){
   if(!drawingTool)return;
   if(drawingTool==='circle'&&drawPts.length===1&&!$('circleDiameterInputs').hidden){circleFinishTyped();return;}
+  if(drawCloseReady()){drawCloseShape();return;}
   const s=measureSnap(true),p=s?[s.lon,s.lat]:[LON(view.cx),LAT(view.cy)];
   if(drawPts.length&&hav(...drawPts.at(-1),...p)<0.03){toast('Điểm trùng hoặc quá gần, hãy di chuyển chữ thập');return;}
   drawPts.push(p);snapMemo.key='';
   if((drawingTool==='circle'&&drawPts.length===2)||(drawingTool==='arc'&&drawPts.length===3))finishDrawShape();
   else{updateDrawingBar();redraw();}
 }
-function finishDrawShape(){
+function finishDrawShape(closed){
   if(!drawingTool)return;
   const kind=drawingTool,min=kind==='arc'||kind==='hatch'?3:2;
   if(kind==='circle'&&drawPts.length===1){
@@ -2185,18 +2211,20 @@ function finishDrawShape(){
     if(kind==='circle')pts=circlePoints(pts[0],pts[1]);
     else if(kind==='arc')pts=arcPoints(pts[0],pts[1],pts[2]);
     const name=({line:'Đường',arc:'Cung',circle:'Tròn',hatch:'Hatch'})[kind]+' '+(drawShapes.length+1);
-    drawShapes.push({kind,pts,name,t:Date.now()});drawPts=[];$('circleDiameterInputs').hidden=true;$('circleCenterInputs').hidden=true;persistDrawing();snapMemo.key='';
-    toast('Đã vẽ '+name+' · vào Vẽ để lưu thành dự án KMZ');updateDrawingBar();redraw();
+    const sh={kind,pts,name,t:Date.now()}; if(closed===true&&kind==='line') sh.closed=true;
+    drawShapes.push(sh);drawPts=[];$('circleDiameterInputs').hidden=true;$('circleCenterInputs').hidden=true;persistDrawing();snapMemo.key='';
+    updateDrawingBar();redraw();showShapeDone(sh,kind);
   }catch(e){toast('Chưa tạo được hình: '+e.message,4500);}
 }
-function makeDrawKml(){
+function makeDrawKml(list,docName){
+  list=list||drawShapes;
   const coord=pts=>pts.map(p=>p[0].toFixed(9)+','+p[1].toFixed(9)+',0').join(' ');
-  const items=drawShapes.map(sh=>{
-    const isHatch=sh.kind==='hatch',isCircle=sh.kind==='circle';
-    const geometry=isHatch?'<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>'+coord(sh.pts.concat([sh.pts[0]]))+'</coordinates></LinearRing></outerBoundaryIs></Polygon>':'<LineString><tessellate>1</tessellate><coordinates>'+coord(isCircle?sh.pts.concat([sh.pts[0]]):sh.pts)+'</coordinates></LineString>';
-    return '<Placemark><name>'+xmlEscape(sh.name)+'</name><styleUrl>#'+(isHatch?'hst':'lst')+'</styleUrl><ExtendedData><Data name="QLDA1_DRAW"><value>'+sh.kind+'</value></Data></ExtendedData>'+geometry+'</Placemark>';
+  const items=list.map(sh=>{
+    const isHatch=sh.kind==='hatch'||!!sh.closed,isCircle=sh.kind==='circle';
+    const geometry=isHatch?'<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>'+coord(sh.closed?sh.pts:sh.pts.concat([sh.pts[0]]))+'</coordinates></LinearRing></outerBoundaryIs></Polygon>':'<LineString><tessellate>1</tessellate><coordinates>'+coord(isCircle?sh.pts.concat([sh.pts[0]]):sh.pts)+'</coordinates></LineString>';
+    return '<Placemark><name>'+xmlEscape(sh.name)+'</name><styleUrl>#'+(sh.closed?'cst':isHatch?'hst':'lst')+'</styleUrl><ExtendedData><Data name="QLDA1_DRAW"><value>'+sh.kind+'</value></Data></ExtendedData>'+geometry+'</Placemark>';
   }).join('');
-  return '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Bản vẽ QLDA1</name><Style id="lst"><LineStyle><color>ff00caff</color><width>3</width></LineStyle></Style><Style id="hst"><LineStyle><color>ff00caff</color><width>3</width></LineStyle><PolyStyle><color>338fbdff</color></PolyStyle></Style>'+items+'</Document></kml>';
+  return '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xmlEscape(docName||'Bản vẽ QLDA1')+'</name><Style id="cst"><LineStyle><color>ff00caff</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style><Style id="lst"><LineStyle><color>ff00caff</color><width>3</width></LineStyle></Style><Style id="hst"><LineStyle><color>ff00caff</color><width>3</width></LineStyle><PolyStyle><color>338fbdff</color></PolyStyle></Style>'+items+'</Document></kml>';
 }
 async function saveDrawingKMZ(){
   if(drawingTool&&drawPts.length){toast('Hoàn tất hoặc xóa các điểm vẽ dở trước khi lưu');return;}
@@ -2211,13 +2239,57 @@ async function saveDrawingKMZ(){
     snapMemo.key='';setDrawTool(null);showProjects();
   }catch(e){toast('Lỗi lưu KMZ: '+e.message,4800);}
 }
+function kmzSafeName(s){ return String(s||'').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().replace(/\.kmz$/i,'').slice(0,80); }
+function shapeKmzFile(sh,name){ const nm=kmzSafeName(name)||sh.name; const one=Object.assign({},sh,{name:nm}); return new File([zipStoreKml(makeDrawKml([one],nm))],nm+'.kmz',{type:'application/vnd.google-earth.kmz'}); }
+/* gửi file KMZ qua Zalo, Gmail…; máy chặn .kmz thì thử .txt, cuối cùng tải về */
+async function shareKmzBlob(b,fname,title){
+  const tries=[[fname,'application/vnd.google-earth.kmz',''],[fname+'.txt','text/plain','Người nhận cần đổi tên file, bỏ đuôi .txt cuối tên, để mở bằng Google Earth.']];
+  for(const [nm,ty,note] of tries){
+    const f=new File([b],nm,{type:ty});
+    try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title}); if(note) toast(note,6000); return true; } }
+    catch(e){ if(e&&e.name==='AbortError') return false; }
+  }
+  const a=el('a',{href:URL.createObjectURL(b),download:fname}); document.body.append(a); a.click(); a.remove();
+  toast('Điện thoại không cho chia sẻ trực tiếp. Đã tải file về máy: mở Zalo, chọn gửi file từ thư mục Tải xuống.',7000); return true;
+}
+function showShapeDone(sh,tool){
+  if(drawingTool) setDrawTool(null);
+  let saved=false;
+  openSheet('✔ Đã vẽ xong: '+sh.name,b=>{
+    b.append(el('div',{class:'desc',text:shapeInfo(sh)}));
+    const lab=el('div',{class:'cnt',text:'Đặt tên file KMZ:'}); lab.style.marginTop='10px'; b.append(lab);
+    const inp=el('input',{type:'text',class:'kmzName',value:sh.name,autocomplete:'off',enterkeyhint:'done','aria-label':'Tên file KMZ'});
+    inp.addEventListener('focus',()=>{ try{ inp.select(); }catch(_){} });
+    b.append(inp);
+    const name=()=>kmzSafeName(inp.value)||sh.name;
+    const bSave=el('button',{class:'main',text:'💾 Lưu KMZ'}), bShare=el('button',{text:'📤 Chia sẻ KMZ'}),
+          bDel=el('button',{class:'del',text:'✖ Hủy hình này'}), bMore=el('button',{class:'gray',text:'✏️ Vẽ tiếp'});
+    bSave.onclick=async()=>{
+      if(saved) return; const nm=name(); inp.value=nm; bSave.disabled=true;
+      try{
+        const res=await importMapFiles([shapeKmzFile(sh,nm)]);
+        if(!res.ok) throw Error('Không nhập được dữ liệu vẽ');
+        saved=true; hint.hidden=true; const i=drawShapes.indexOf(sh); if(i>=0){ drawShapes.splice(i,1); persistDrawing(); }
+        snapMemo.key=''; bSave.textContent='✓ Đã lưu'; bDel.hidden=true; inp.disabled=true;
+        toast(res.saved?'Đã lưu “'+nm+'” vào Thư mục dự án':'Đã mở “'+nm+'” nhưng bộ nhớ không cho lưu lâu dài; hãy Chia sẻ KMZ để giữ file',res.saved?3000:6500);
+        redraw();
+      }catch(e){ bSave.disabled=false; toast('Lỗi lưu KMZ: '+e.message,4800); }
+    };
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
+    bShare.onclick=async()=>{ const nm=name(); inp.value=nm; const f=shapeKmzFile(sh,nm); await shareKmzBlob(f,f.name,nm); };
+    bDel.onclick=()=>{ const i=drawShapes.indexOf(sh); if(i>=0){ drawShapes.splice(i,1); persistDrawing(); } snapMemo.key=''; closeSheet(); toast('Đã hủy '+sh.name); if(tool) setDrawTool(tool); };
+    bMore.onclick=()=>{ closeSheet(); if(tool) setDrawTool(tool); else showDrawPanel(); };
+    b.append(el('div',{class:'btns doneBtns'},bSave,bShare),el('div',{class:'btns doneBtns'},bDel,bMore));
+    const hint=el('div',{class:'cnt',text:'Bấm ✕ để đóng: hình vẫn giữ trong bản vẽ tạm (Vẽ → Lưu vào Dự án KMZ để lưu tất cả).'}); hint.style.marginTop='8px'; b.append(hint);
+  });
+}
 function hatchFromKmlAtCenter(){
   const h=hit(W/2,H/2);if(!h||!h.p||h.p.t!=='pg'||!h.p.rings.length){toast('Đưa dấu tâm vào bên trong vùng kín KML rồi thử lại');return;}
   if(drawShapes.length>=500){toast('Cần lưu KMZ trước');return;}
   const pts=[];const ll=h.p.rings[0].ll;for(let i=0;i<ll.length;i+=2)pts.push([ll[i],ll[i+1]]);
   if(pts.length>2&&hav(...pts[0],...pts.at(-1))<.05)pts.pop();
   if(pts.length<3)return;
-  drawShapes.push({kind:'hatch',pts,name:'Hatch '+(drawShapes.length+1),t:Date.now()});persistDrawing();snapMemo.key='';redraw();toast('Đã hatch vùng kín KML tại tâm');
+  const sh={kind:'hatch',pts,name:'Hatch '+(drawShapes.length+1),t:Date.now()}; drawShapes.push(sh);persistDrawing();snapMemo.key='';redraw();showShapeDone(sh,null);
 }
 /* ===== V5.29: chọn, xóa, di chuyển, thay đổi kích thước hình đã vẽ ===== */
 var lpSel=-1, editMode=false, editSel=-1, editOp=null, editBase=null, editGrip=null, editVN=null, editUndo=[];
@@ -2237,6 +2309,7 @@ function shapeCenterVN(sh){
 function shapeInfo(sh){
   if(sh.kind==='circle'){ const r=shapeCircle(sh).r; return 'Đường kính '+fmtLen(2*r)+' · DT '+fmtA(Math.PI*r*r); }
   if(sh.kind==='hatch') return 'DT '+fmtA(ringArea(sh.pts.flat()))+' · Chu vi '+fmtLen(pathLen(sh.pts.flat(),true));
+  if(sh.closed) return 'Đa giác khép kín · DT '+fmtA(ringArea(sh.pts.slice(0,-1).flat()))+' · Chu vi '+fmtLen(shapeLen(sh));
   return 'Dài '+fmtLen(shapeLen(sh))+' · '+sh.pts.length+' điểm';
 }
 /* kích thước dùng khi nhập số: tròn = đường kính, đường/cung = chiều dài, hatch = diện tích */
@@ -2263,7 +2336,7 @@ function drawHitAt(sx,sy,maxPx,inside){
   if(!drawVisible) return -1;
   const [ux,uy]=unrotate(sx,sy); let best=-1, bd=maxPx;
   drawShapes.forEach((sh,i)=>{
-    const xy=sh.pts.map(p=>pxOf(MX(p[0]),MY(p[1]))), close=sh.kind==='hatch'||sh.kind==='circle', n=xy.length;
+    const xy=sh.pts.map(p=>pxOf(MX(p[0]),MY(p[1]))), close=sh.kind==='hatch'||sh.kind==='circle'||!!sh.closed, n=xy.length;
     let d=Infinity;
     for(let k=0;k<(close?n:n-1);k++){ const [x1,y1]=xy[k],[x2,y2]=xy[(k+1)%n],dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy; const t=L2?Math.max(0,Math.min(1,((ux-x1)*dx+(uy-y1)*dy)/L2)):0; d=Math.min(d,Math.hypot(ux-(x1+t*dx),uy-(y1+t*dy))); }
     if(inside&&close&&d>maxPx*0.6){ let c=false; for(let a=0,b=n-1;a<n;b=a++){ const [xa,ya]=xy[a],[xb,yb]=xy[b]; if((ya>uy)!==(yb>uy)&&ux<(xb-xa)*(uy-ya)/(yb-ya)+xa) c=!c; } if(c) d=maxPx*0.6; }
@@ -3265,7 +3338,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.32';
+const APP_VER='5.33';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
