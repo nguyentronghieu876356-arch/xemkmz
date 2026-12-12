@@ -95,10 +95,11 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 .btns .delOn{background:#c62828;color:#fff}
 .plIn{flex:1 1 100%;min-width:0;font-size:15px;padding:8px 10px;border:1px solid #0277bd;border-radius:8px;color:#14202b;background:#fff}
 .pj{border-bottom:1px solid #eceff1}
-.pj.off .pjT b{color:#90a4ae;font-weight:500}
+/* Tên dự án luôn in đậm, màu đậm dù đang mở hay tắt; trạng thái xem ở nút con mắt và dòng "đang tắt" */
+.pj.off .pjT b{color:#14202b;font-weight:700}
 .pjI{font-size:20px;flex:none;width:26px;text-align:center}
 .pjT{flex:1;min-width:0}
-.pjT b{display:block;font-size:14px;color:#14202b;word-break:break-word}
+.pjT b{display:block;font-size:14px;color:#14202b;font-weight:700;word-break:break-word}
 .pjT small{display:block;font-size:12px;color:#78909c}
 /* Nút con mắt trong danh sách dự án: mở / ẩn lớp trên bản đồ */
 .pjEye{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #cfd8dc;border-radius:10px;background:#edf8ff;color:#0277bd;cursor:pointer;padding:0}
