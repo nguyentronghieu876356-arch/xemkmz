@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.56 Vạch trắng dài 1,5 lần, dày 2 lần)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.57 Vòng tròn và mũi tên đọc tọa độ còn 1/3)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -3060,12 +3060,12 @@ var coordMode=false;
 const COORD_SYS=[{id:'vn:105.75',name:'VN2000 · Tiền Giang 105°45′'},{id:'vn:105',name:'VN2000 · Đồng Tháp 105°00′'},{id:'wgs',name:'Kinh vĩ độ WGS84 (độ thập phân)'},{id:'dms',name:'Kinh vĩ độ WGS84 (độ phút giây)'}];
 let coordSys=null; try{ coordSys=localStorage.getItem('xemkmz_coordsys'); }catch(_){}
 if(!COORD_SYS.some(c=>c.id===coordSys)) coordSys=kttId==='105'?'vn:105':'vn:105.75';
-const CP={hx:0,hy:0,ox:-105,oy:-105,R:30,drag:null,last:null};
+const CP={hx:0,hy:0,ox:-35,oy:-35,R:10,drag:null,last:null}; /* V5.57: vòng tròn và mũi tên còn 1/3 */
 function wgsToVnZ(lat,lon,id){ const o=kttOpt(id), ll=wgs2vn(lat,lon); return tmFwd(ll[0],ll[1],o.lon0,o.k0); }
 function dmsTxt(v,pos,neg){ const a=Math.abs(v); let d=Math.floor(a), m=Math.floor((a-d)*60), sec=((a-d)*60-m)*60; if(sec>=59.995){ sec=0; m++; } if(m>=60){ m=0; d++; } return d+'°'+String(m).padStart(2,'0')+'′'+sec.toFixed(2).padStart(5,'0')+'″ '+(v<0?neg:pos); }
 function coordTip(){ return [CP.hx+CP.ox, CP.hy+CP.oy]; }
 function coordPlace(tx,ty){ /* đặt đầu mũi tên tại (tx,ty), vòng tròn tự lùi vào trong màn hình */
-  CP.ox=tx>W-150?105:-105; CP.oy=ty>H-260?105:-105; CP.hx=clamp(tx-CP.ox,CP.R+4,W-CP.R-4); CP.hy=clamp(ty-CP.oy,CP.R+4,H-CP.R-4); }
+  CP.ox=tx>W-60?35:-35; CP.oy=ty>H-170?35:-35; CP.hx=clamp(tx-CP.ox,CP.R+4,W-CP.R-4); CP.hy=clamp(ty-CP.oy,CP.R+4,H-CP.R-4); }
 function coordSnap(sx,sy){ /* bắt điểm quanh đầu mũi tên: dời tạm tâm khung nhìn tới đó rồi dùng bộ bắt điểm chung */
   if(!snapOn) return null; const [wx,wy]=s2w(sx,sy), ocx=view.cx, ocy=view.cy; let r=null;
   view.cx=wx; view.cy=wy; try{ r=measureSnap(); }catch(_){ r=null; } finally{ view.cx=ocx; view.cy=ocy; } return r; }
@@ -3094,18 +3094,18 @@ function drawCoordOverlay(){
   const [tx,ty]=coordTip(), sn=CP.last&&CP.last.sn; let px=tx,py=ty;
   if(sn){ const p=rotateXY(...pxOf(MX(sn.lon),MY(sn.lat))); px=p[0]; py=p[1]; }
   ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.lineCap='round';
-  const ang=Math.atan2(ty-CP.hy,tx-CP.hx), ex=CP.hx+Math.cos(ang)*(CP.R+2), ey=CP.hy+Math.sin(ang)*(CP.R+2), ax=tx-Math.cos(ang)*14, ay=ty-Math.sin(ang)*14;
-  ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ax,ay); ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.stroke(); ctx.lineWidth=2.6; ctx.strokeStyle='#5cc3cf'; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx-Math.cos(ang-0.42)*18,ty-Math.sin(ang-0.42)*18); ctx.lineTo(tx-Math.cos(ang+0.42)*18,ty-Math.sin(ang+0.42)*18); ctx.closePath();
+  const ang=Math.atan2(ty-CP.hy,tx-CP.hx), ex=CP.hx+Math.cos(ang)*(CP.R+2), ey=CP.hy+Math.sin(ang)*(CP.R+2), ax=tx-Math.cos(ang)*7, ay=ty-Math.sin(ang)*7;
+  ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ax,ay); ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.stroke(); ctx.lineWidth=2; ctx.strokeStyle='#5cc3cf'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx-Math.cos(ang-0.45)*10,ty-Math.sin(ang-0.45)*10); ctx.lineTo(tx-Math.cos(ang+0.45)*10,ty-Math.sin(ang+0.45)*10); ctx.closePath();
   ctx.fillStyle='#5cc3cf'; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=1.2; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(CP.hx,CP.hy,CP.R,0,2*Math.PI); ctx.fillStyle='rgba(92,195,207,.92)'; ctx.fill(); ctx.lineWidth=5; ctx.strokeStyle='#fff'; ctx.stroke(); ctx.lineWidth=2; ctx.strokeStyle='#2a9fae'; ctx.beginPath(); ctx.arc(CP.hx,CP.hy,CP.R+3.5,0,2*Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CP.hx,CP.hy,CP.R,0,2*Math.PI); ctx.fillStyle='rgba(92,195,207,.92)'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke(); ctx.lineWidth=1.5; ctx.strokeStyle='#2a9fae'; ctx.beginPath(); ctx.arc(CP.hx,CP.hy,CP.R+2.5,0,2*Math.PI); ctx.stroke();
   if(sn){ ctx.beginPath(); ctx.arc(px,py,8,0,2*Math.PI); ctx.lineWidth=2.5; ctx.strokeStyle='#ffca28'; ctx.stroke(); ctx.beginPath(); ctx.arc(px,py,2.5,0,2*Math.PI); ctx.fillStyle='#ffca28'; ctx.fill(); }
   ctx.restore();
 }
 /* kéo vòng tròn (không kéo bản đồ) */
 window.addEventListener('pointerdown',e=>{
   if(!coordMode||e.target!==cv) return;
-  if(Math.hypot(e.clientX-CP.hx,e.clientY-CP.hy)>CP.R+14) return;
+  if(Math.hypot(e.clientX-CP.hx,e.clientY-CP.hy)>CP.R+20) return; /* vòng nhỏ nhưng vùng chạm để kéo vẫn rộng ~60 px */
   CP.drag={id:e.pointerId,dx:e.clientX-CP.hx,dy:e.clientY-CP.hy}; e.stopPropagation(); e.preventDefault();
 },true);
 window.addEventListener('pointermove',e=>{
@@ -3893,7 +3893,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.56';
+const APP_VER='5.57';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
