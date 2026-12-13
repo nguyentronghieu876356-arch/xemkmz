@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.55 Mũi tên vàng chớp chỉ vạch trắng khi mở)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.56 Vạch trắng dài 1,5 lần, dày 2 lần)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -28,14 +28,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #app.fs:not(.fsBot):not(.drawFit) #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 #app.fs #fsBtn{background:#1e88e5;color:#fff}
 .fsTab{display:none;position:absolute;z-index:3;padding:0;border:0;background:transparent;touch-action:none}
-.fsTab::after{content:'';position:absolute;background:rgba(255,255,255,.75);border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 5px rgba(0,0,0,.5)}
+.fsTab::after{content:'';position:absolute;background:rgba(255,255,255,.75);border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 5px rgba(0,0,0,.5)}
 #app.fs .fsTab{display:block}
-#fsTabT{top:0;left:50%;width:104px;height:38px;margin-left:-52px}
-#fsTabT::after{left:30px;right:30px;top:calc(6px + env(safe-area-inset-top));height:5px}
-#fsTabB{bottom:0;left:50%;width:104px;height:38px;margin-left:-52px}
-#fsTabB::after{left:30px;right:30px;bottom:calc(6px + env(safe-area-inset-bottom));height:5px}
-#fsTabR{right:0;top:50%;width:38px;height:104px;margin-top:-52px}
-#fsTabR::after{top:30px;bottom:30px;right:5px;width:5px}
+#fsTabT{top:0;left:50%;width:126px;height:44px;margin-left:-63px}
+#fsTabT::after{left:30px;right:30px;top:calc(6px + env(safe-area-inset-top));height:10px}
+#fsTabB{bottom:0;left:50%;width:126px;height:44px;margin-left:-63px}
+#fsTabB::after{left:30px;right:30px;bottom:calc(6px + env(safe-area-inset-bottom));height:10px}
+#fsTabR{right:0;top:50%;width:44px;height:126px;margin-top:-63px}
+#fsTabR::after{top:30px;bottom:30px;right:5px;width:10px}
 #app.fs.fsTop #fsTabT,#app.fs.fsBot #fsTabB,#app.fs.fsRight #fsTabR{display:none}
 #measureBar .btns button.main,#drawBar .btns button.main{background:#fff;color:#995000;font-weight:700;flex:1}
 #sRes{pointer-events:auto;width:100%;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -3893,7 +3893,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.55';
+const APP_VER='5.56';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
