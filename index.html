@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.59 Tên dự án in đậm, giữ 2 giây kéo đổi thứ tự, ghim nằm cuối nhóm ghim)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.60 Bấm Đặt điểm khi ngón kia đang kéo bản đồ)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -12,6 +12,8 @@
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;background:#cfd8dc;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 #app{position:fixed;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* V5.60: nút trên thanh đo/vẽ bấm được khi ngón kia đang kéo bản đồ */
+#measureBar button,#drawBar button,#editBar button,#zoom button,#bar button,#coordBar button{touch-action:none}
 #top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:58px;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #sForm{pointer-events:auto;display:flex;width:100%;height:42px;background:#fff;border-radius:21px;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden}
 #sIn{flex:1;min-width:0;border:0;outline:0;padding:0 4px 0 14px;font-size:16px;background:none;color:#14202b;-webkit-user-select:text;user-select:text}
@@ -3658,6 +3660,27 @@ function endPtr(e,cancel){
 cv.addEventListener('pointerup',e=>endPtr(e,false));
 cv.addEventListener('pointercancel',e=>endPtr(e,true));
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+/* V5.60: bấm nút khi ngón kia đang kéo bản đồ, hoặc ngay sau khi vừa vuốt bản đồ.
+   Trình duyệt không tự sinh "click" khi đã có ngón khác trên màn hình, và nuốt cú chạm đầu tiên ngay sau cú vuốt nhanh
+   → tự bấm nút khi ngón nhấc lên trên nút; chặn "click" trùng nếu trình duyệt vẫn gửi */
+const mtDown=new Map(); let mtClickT=0, mtClickEl=null;
+const MT_BARS='#measureBar,#drawBar,#editBar,#coordBar';
+function mtFire(b){ mtClickEl=b; mtClickT=performance.now(); b.click(); }
+window.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') return;
+  const b=e.target&&e.target.closest?e.target.closest('button'):null;
+  mtDown.set(e.pointerId,{b,multi:mtDown.size>0,x:e.clientX,y:e.clientY,t:performance.now(),moved:false});
+  if(mtDown.size>1) for(const v of mtDown.values()) v.multi=true; },true);
+window.addEventListener('pointermove',e=>{ const d=mtDown.get(e.pointerId); if(d&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>12) d.moved=true; },true);
+window.addEventListener('pointerup',e=>{ const d=mtDown.get(e.pointerId); mtDown.delete(e.pointerId);
+  if(!d||!d.b||d.moved||d.b.disabled||!d.b.isConnected||performance.now()-d.t>700) return;
+  const b=d.b, r=b.getBoundingClientRect(); if(!r.width||e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8) return;
+  if(d.multi){ mtFire(b); return; }
+  if(!b.closest(MT_BARS)) return;
+  let got=false; const h=ev=>{ if(ev.target===b||b.contains(ev.target)) got=true; };
+  window.addEventListener('click',h,true);
+  setTimeout(()=>{ window.removeEventListener('click',h,true); if(!got&&b.isConnected&&!b.disabled) mtFire(b); },350); },true);
+window.addEventListener('pointercancel',e=>{ mtDown.delete(e.pointerId); },true);
+window.addEventListener('click',e=>{ if(e.isTrusted&&mtClickEl&&performance.now()-mtClickT<600&&(e.target===mtClickEl||mtClickEl.contains(e.target))){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
 cv.addEventListener('wheel',e=>{ e.preventDefault(); if(e.ctrlKey||e.metaKey){ rotateAt(e.clientX,e.clientY,-e.deltaY*0.0035); return; } zoomAt(e.clientX,e.clientY,view.z-e.deltaY*0.0016); },{passive:false});
 function act(x,y){
   if(editMode){ if(editOp){ if(Math.hypot(x-W/2,y-H/2)<44) editMain(); return; } const i=drawHitAt(x,y,24,true); editSel=i; snapMemo.key=''; updateEditBar(); redraw(); return; }
@@ -3978,7 +4001,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.59';
+const APP_VER='5.60';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
