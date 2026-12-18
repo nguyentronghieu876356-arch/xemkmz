@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.60 Bấm Đặt điểm khi ngón kia đang kéo bản đồ)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.61 Chạm bản đồ tự đóng Thư mục dự án)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -3616,14 +3616,17 @@ let holdRingT=0;
 function holdDone(x,y){ cancelHold(); try{ navigator.vibrate&&navigator.vibrate(25); }catch(_){} const [wx,wy]=s2w(x,y); showPin(LAT(wy),LON(wx)); }
 const ROT_TH=8*PI/180; /* V5.32: vặn 2 ngón quá 8° mới bắt đầu xoay */
 function startPinch(){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,angle:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2,acc:0,rotOn:false}; }
+let sheetCloseGesture=false; /* V5.61: chạm vùng bản đồ khi đang mở Thư mục dự án → đóng thư mục, ẩn thanh công cụ; cú chạm đó không chọn đối tượng */
 cv.addEventListener('pointerdown',e=>{
+  if(ptrs.size===0){ sheetCloseGesture=false;
+    if(!$('sheet').hidden&&curTitle==='Thư mục dự án'&&!(pjDrag&&pjDrag.lifted)){ sheetCloseGesture=true; closeSheet(); if(fs) fsHideAll(); } }
   cancelAnimationFrame(anim);
   if(!sRes.hidden) sRes.hidden=true;
   if(document.activeElement===sIn) sIn.blur();
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){ moved=false; holdFired=false; sx0=e.clientX; sy0=e.clientY;
-    cancelHold(); if(!measuring&&!drawingTool&&!editMode&&!areaMode&&!coordMode){ const hx=sx0,hy=sy0; holdRingT=setTimeout(()=>{ if(ptrs.size===1&&!moved) holdRing(hx,hy); },250); holdTimer=setTimeout(()=>{holdTimer=null;if(ptrs.size===1&&!moved){holdFired=true;clearTimeout(tapTimer);holdDone(hx,hy);}},HOLD_MS); }
+    cancelHold(); if(!sheetCloseGesture&&!measuring&&!drawingTool&&!editMode&&!areaMode&&!coordMode){ const hx=sx0,hy=sy0; holdRingT=setTimeout(()=>{ if(ptrs.size===1&&!moved) holdRing(hx,hy); },250); holdTimer=setTimeout(()=>{holdTimer=null;if(ptrs.size===1&&!moved){holdFired=true;clearTimeout(tapTimer);holdDone(hx,hy);}},HOLD_MS); }
   }else{ cancelHold(); moved=true; if(ptrs.size===2) startPinch(); }
 });
 cv.addEventListener('pointermove',e=>{
@@ -3651,7 +3654,8 @@ function endPtr(e,cancel){
   const had=ptrs.has(e.pointerId); if(!had) return;
   const wasSingle=ptrs.size===1;
   ptrs.delete(e.pointerId);
-  if(wasSingle&&!moved&&!cancel&&!holdFired) onTap(e.clientX,e.clientY);
+  if(wasSingle&&!moved&&!cancel&&!holdFired&&!sheetCloseGesture) onTap(e.clientX,e.clientY);
+  if(!ptrs.size) sheetCloseGesture=false;
   if(holdFired) holdFired=false;
   if(ptrs.size<2&&pinch){ if(pinch.rotOn){ const r=((view.rot%(2*PI))+3*PI)%(2*PI)-PI; if(Math.abs(r)<4*PI/180&&Math.abs(r)>1e-9) resetNorth(); } pinch=null; }
   if(ptrs.size===1){ moved=true; const r=[...ptrs.values()][0]; sx0=r.x; sy0=r.y; }
@@ -4001,7 +4005,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.60';
+const APP_VER='5.61';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
