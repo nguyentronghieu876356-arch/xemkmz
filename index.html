@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Google Earth AI - QLDA1 - Ban GT (V5.71 Thanh công cụ chính thành cột trái; nút 2 cột to 1,5 lần)</title>
+<title>Google Earth AI - QLDA1 - Ban GT (V5.72 Vạch ẩn/hiện hạ thấp, 2 cột nút nằm trên vạch, nút nhỏ lại)</title>
 <meta name="description" content="Google Earth AI - QLDA1 V5.29: chọn, di chuyển, đổi kích thước, xóa hình đã vẽ; V5.28: vẽ toàn màn hình, nhập khoảng cách khi vẽ đường thẳng, bắt điểm luôn tự động; nút chế độ đo diện tích ghi rõ chế độ đang dùng, hiện số phiên bản; sửa đo vùng khép kín bỏ sót đoạn thẳng dài (ranh GPMB); đo diện tích thửa đất (nét trắng) và đo vùng khép kín (mọi nét); nút Đo tách 2 loại: đo đoạn thẳng và đo diện tích chạm vào vùng kín; CAD hiện khung ảnh tham chiếu và nét proxy Civil 3D, báo rõ bản vẽ trống; thêm xem phố (Street View); chữ nhãn luôn nằm ngang khi xoay bản đồ; tự cập nhật bản mới khi mở từ Zalo; giữ toàn màn hình sau khi đo; đo có bắt giao chéo, tâm vòng tròn, tâm block; ghi chiều dài cạnh và diện tích trên hình; báo khép vùng; chữ thanh đo lớn hơn.">
 <meta name="application-name" content="Google Earth AI QLDA1">
 <style>
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 /* V5.60: nút trên thanh đo/vẽ bấm được khi ngón kia đang kéo bản đồ */
 #measureBar button,#drawBar button,#editBar button,#zoom button,#bar button,#coordBar button{touch-action:none}
-#top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:86px;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:60px;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #sForm{pointer-events:auto;display:flex;width:100%;height:42px;background:#fff;border-radius:21px;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden}
 #sIn{flex:1;min-width:0;border:0;outline:0;padding:0 4px 0 14px;font-size:16px;background:none;color:#14202b;-webkit-user-select:text;user-select:text}
 #sForm button{border:0;background:none;width:40px;flex:none;font-size:17px;color:#455a64;padding:0}
@@ -26,7 +26,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #app.fs #zoom{transform:translateX(calc(100% + 20px));opacity:0}
 #app.fs #bar{transform:translateX(calc(-100% - 14px));opacity:0}
 #app.fs.fsTop #top,#app.fs.fsRight #zoom,#app.fs.fsBot #bar{transform:none;opacity:1}
-#app:not(.fs) #sheet,#app.fs.fsBot #sheet{left:76px;border-top-left-radius:16px}
+#app:not(.fs) #sheet,#app.fs.fsBot #sheet{left:56px;border-top-left-radius:16px}
 #app.fs:not(.fsBot):not(.drawFit) #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 #app.fs #fsBtn{background:#1e88e5;color:#fff}
 .fsTab{display:none;position:absolute;z-index:3;padding:0;border:0;background:transparent;touch-action:none}
@@ -34,10 +34,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #app.fs .fsTab{display:block}
 #fsTabT{top:0;left:50%;width:126px;height:44px;margin-left:-63px}
 #fsTabT::after{left:30px;right:30px;top:calc(6px + env(safe-area-inset-top));height:15px}
-/* V5.70: vạch hiện thanh dưới nằm mép TRÁI, vạch hiện cột phải nằm mép PHẢI; đầu dưới vạch cách đáy màn hình 3 cm */
-#fsTabB{left:0;bottom:calc(159px + env(safe-area-inset-bottom));width:48px;height:126px}
+/* V5.72: vạch hiện cột trái (mép TRÁI) và cột phải (mép PHẢI) hạ xuống ngang chỗ nút Dự án: vạch từ 60 đến 126 px tính từ đáy */
+#fsTabB{left:0;bottom:calc(30px + env(safe-area-inset-bottom));width:48px;height:126px}
 #fsTabB::after{top:30px;bottom:30px;left:5px;width:15px}
-#fsTabR{right:0;bottom:calc(159px + env(safe-area-inset-bottom));width:48px;height:126px}
+#fsTabR{right:0;bottom:calc(30px + env(safe-area-inset-bottom));width:48px;height:126px}
 #fsTabR::after{top:30px;bottom:30px;right:5px;width:15px}
 #app.fs.fsTop #fsTabT,#app.fs.fsBot #fsTabB,#app.fs.fsRight #fsTabR{display:none}
 #measureBar .btns button.main,#drawBar .btns button.main{background:#fff;color:#995000;font-weight:700;flex:1}
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .kv>select.ktt{flex:1 1 0;min-width:0;width:0}
 select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0bec5;background:#fff;color:#14202b;max-width:100%}
 #topInfo{display:inline-block;max-width:100%;background:rgba(20,32,43,.82);color:#fff;font-size:12px;padding:5px 10px;border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#zoom{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;zoom:1.5} /* V5.71: cột nút phải to 1,5 lần */
+#zoom{position:absolute;right:8px;top:auto;bottom:calc((158px + env(safe-area-inset-bottom)) / 1.05);display:flex;flex-direction:column;gap:6px;zoom:1.05} /* V5.72: cột phải neo đáy, cách vạch trắng 0,5 cm; nhỏ hơn bản 5.71 30 % */
 #zoom button{width:42px;height:42px;border:0;border-radius:10px;background:rgba(20,32,43,.88);color:#fff;font-size:22px;line-height:1}
 #zoom #roadLabelsBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;font-weight:700;line-height:1}
 #zoom #roadLabelsBtn small{font-size:9px;font-weight:500;line-height:1.1}
@@ -101,11 +101,11 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #zoom #rotBtn small{font-size:9px;font-weight:500;line-height:1.1}
 #zoom #rotBtn.on{background:rgba(2,119,189,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 
-/* V5.71: thanh công cụ chính thành CỘT BÊN TRÁI; Dự án nằm dưới cùng, mép trên cách đầu dưới vạch trắng trái 1 cm (≈63 px); biểu tượng to 1,5 lần */
-#bar{position:absolute;left:6px;bottom:calc(59px + env(safe-area-inset-bottom));width:64px;box-sizing:border-box;display:flex;flex-direction:column-reverse;gap:3px;padding:4px;background:rgba(20,32,43,.94);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* V5.72: thanh công cụ chính là CỘT BÊN TRÁI (Dự án dưới cùng); đáy cột cách đầu trên vạch trắng 0,5 cm (≈32 px); nút nhỏ hơn bản 5.71 30 % */
+#bar{position:absolute;left:6px;bottom:calc(158px + env(safe-area-inset-bottom));width:45px;box-sizing:border-box;display:flex;flex-direction:column-reverse;gap:2px;padding:3px;background:rgba(20,32,43,.94);border-radius:11px;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
-#bar button{flex:none;width:56px;height:60px;border:0;border-radius:10px;background:none;color:#cfd8dc;padding:3px 1px;font-size:10px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center}
-#bar button span.i{font-size:30px;line-height:32px}
+#bar button{flex:none;width:39px;height:42px;border:0;border-radius:8px;background:none;color:#cfd8dc;padding:2px 0;font-size:7.5px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;letter-spacing:-.2px}
+#bar button span.i{font-size:21px;line-height:22px}
 #bar button.on{color:#4fc3f7;background:rgba(79,195,247,.14)}
 #sheet{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);max-height:58vh;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.28);display:flex;flex-direction:column;-webkit-user-select:text;user-select:text}
 #sheet[hidden],#measureBar[hidden],#drawBar[hidden],#empty[hidden]{display:none}
@@ -241,9 +241,9 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
 #kttMenu .kmTop{font-weight:800;font-size:15px}
 #kttMenu .kmI.on{background:#e8f5e9;color:#1b5e20}
 #crsQuick{pointer-events:auto;border:1px solid rgba(255,255,255,.2);background:rgba(20,32,43,.88);color:#fff;border-radius:14px;padding:5px 10px;font-size:11px;cursor:pointer}
-#trackStatus{position:absolute;left:80px;bottom:calc(14px + env(safe-area-inset-bottom));color:#fff;background:rgba(10,80,55,.94);border:1px solid #5ce3b1;border-radius:12px;padding:8px 11px;font-size:12px;pointer-events:auto}
+#trackStatus{position:absolute;left:58px;bottom:calc(14px + env(safe-area-inset-bottom));color:#fff;background:rgba(10,80,55,.94);border:1px solid #5ce3b1;border-radius:12px;padding:8px 11px;font-size:12px;pointer-events:auto}
 #trackStatus[hidden]{display:none}
-#bar button{font-size:10px}
+#bar button{font-size:7.5px}
 #app.fs #trackStatus{display:none!important}
 #sheet:not([hidden]) ~ #trackStatus{top:calc(123px + env(safe-area-inset-top));bottom:auto!important}
 
@@ -344,7 +344,7 @@ select.ktt{font-size:14px;padding:4px 6px;border-radius:6px;border:1px solid #b0
    thanh điều hướng không đè lên trang, làm thừa một dải vàng trống ở dưới. */
 #mDist{display:none}
 /* V5.24: menu chọn kiểu đo + thanh kết quả đo diện tích */
-#measureMenu{position:absolute;left:calc(50% + 38px);transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 92px));background:#fff;color:#263238;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:8px;z-index:8;display:flex;flex-direction:column;gap:6px}
+#measureMenu{position:absolute;left:calc(50% + 27px);transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 70px));background:#fff;color:#263238;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:8px;z-index:8;display:flex;flex-direction:column;gap:6px}
 #measureMenu[hidden]{display:none}
 #measureMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:12px;background:#fff6dc;color:#3d2c00;padding:11px 14px;font:800 16px/1.2 system-ui,sans-serif}
 #measureMenu button small{font:500 12.5px/1.3 system-ui,sans-serif;color:#6d5a2a}
@@ -530,7 +530,7 @@ label.pjReopen input{width:20px;height:20px;flex:none}
 #closedScr .csT{font:14px/1.5 system-ui,sans-serif;color:#9fb3c4}
 #csRe{margin-top:22px;border:0;border-radius:12px;padding:13px 22px;background:#1565c0;color:#fff;font:700 16px system-ui,sans-serif}
 #opaBar[hidden]{display:none!important}
-#opaBar{position:absolute;z-index:120;left:80px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:rgba(20,32,43,.93);color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.45);flex-wrap:wrap}
+#opaBar{position:absolute;z-index:120;left:58px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:rgba(20,32,43,.93);color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.45);flex-wrap:wrap}
 #opaBar .opaT{flex:1 0 100%;font:700 12.5px system-ui,sans-serif;color:#b2ebf2}
 #opaR{flex:1;min-width:0;accent-color:#4dd0e1;height:28px}
 #opaV{flex:none;width:42px;text-align:right;font:800 14px system-ui,sans-serif}
@@ -4689,7 +4689,7 @@ window.__xemkmz={get drawing(){return {drawingTool,drawPts,drawShapes,snapMode,d
 /* V5.20: tự cập nhật. GitHub Pages cho phép trình duyệt giữ trang 10 phút, và trình duyệt trong Zalo
    có bộ nhớ đệm riêng nên hay mở lại bản cũ. Khi mở, hỏi thẳng máy chủ (không qua bộ nhớ đệm) xem
    bản trên GitHub là bản nào; nếu khác bản đang chạy thì tải lại bằng địa chỉ mới (?v=...) để lấy bản mới. */
-const APP_VER='5.71';
+const APP_VER='5.72';
 try{ const v=document.getElementById('mmVer'); if(v) v.textContent='Phiên bản '+APP_VER; }catch(e){}
 (function checkUpdate(){
   if(location.protocol!=='https:'||!window.fetch) return;
